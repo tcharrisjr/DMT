@@ -30,7 +30,12 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
             .FirstOrDefaultAsync(c => c.Id == command.CampaignId, cancellationToken)
             ?? throw new KeyNotFoundException($"Campaign '{command.CampaignId}' not found.");
 
+        var recipients = await db.Accounts
+            .Where(a => command.RecipientIds.Contains(a.Id))
+            .ToListAsync(cancellationToken);
+
         var template = command.Adapt<Template>();
+        template.AddRecipients(recipients);
         campaign.AddTemplate(template);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -41,8 +46,26 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken)
+        var template = await db.Templates
+            .Include(t => t.Recipients)
+            .FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken)
             ?? throw new KeyNotFoundException($"Template '{command.Id}' not found.");
+
+        var recipients = await db.Accounts
+            .Where(a => command.RecipientIds.Contains(a.Id))
+            .ToListAsync(cancellationToken);
+
+        var toRemove = template.Recipients
+            .Where(r => !command.RecipientIds.Contains(r.Id))
+            .ToList();
+
+        template.RemoveRecipients(toRemove);
+
+        var toAdd = recipients
+            .Where(r => template.Recipients.All(existing => existing.Id != r.Id))
+            .ToList();
+
+        template.AddRecipients(toAdd);
 
         command.Adapt(template);
         await db.SaveChangesAsync(cancellationToken);
@@ -61,40 +84,6 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
             ?? throw new KeyNotFoundException($"Template '{templateId}' not found.");
 
         campaign.RemoveTemplate(template);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task AddRecipientsAsync(AddRecipientsCommand command, CancellationToken cancellationToken = default)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        var template = await db.Templates
-            .Include(t => t.Recipients)
-            .FirstOrDefaultAsync(t => t.Id == command.TemplateId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Template '{command.TemplateId}' not found.");
-
-        var accounts = await db.Accounts
-            .Where(a => command.AccountIds.Contains(a.Id))
-            .ToListAsync(cancellationToken);
-
-        template.AddRecipients(accounts);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task RemoveRecipientsAsync(RemoveRecipientsCommand command, CancellationToken cancellationToken = default)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        var template = await db.Templates
-            .Include(t => t.Recipients)
-            .FirstOrDefaultAsync(t => t.Id == command.TemplateId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Template '{command.TemplateId}' not found.");
-
-        var accounts = await db.Accounts
-            .Where(a => command.AccountIds.Contains(a.Id))
-            .ToListAsync(cancellationToken);
-
-        template.RemoveRecipients(accounts);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

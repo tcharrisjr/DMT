@@ -7,4 +7,5 @@ public sealed record AddTemplateCommand
     public required string Subject { get; init; }
     public required string Body { get; init; }
     public Guid CampaignId { get; init; }
+    public List<Guid> RecipientIds { get; init; } = [];
 }

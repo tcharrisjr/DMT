@@ -7,4 +7,5 @@ public sealed record UpdateTemplateCommand
     public required string Description { get; init; }
     public required string Subject { get; init; }
     public required string Body { get; init; }
+    public List<Guid> RecipientIds { get; init; } = [];
 }

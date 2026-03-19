@@ -3,6 +3,7 @@
 @using DMT.Web.Application.Campaigns.Commands
 @using DMT.Web.Application.Campaigns.Results
 @using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Components.Accounts
 @using DMT.Web.Components.Campaigns.Models
 
 @inject CampaignService CampaignService
@@ -78,58 +79,37 @@ else
             </MudItem>
         }
 
-        @if (_template is not null)
-        {
-            <MudItem xs="12" md="4">
-                <MudText Typo="Typo.h6">Recipients</MudText>
-                <MudText Typo="Typo.subtitle1">Manage your recipients here.</MudText>
-                <MudDataGrid T="AccountProfileResult" Items="_template.Recipients" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
-                             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
-                    <ToolBarContent>
-                        <MudSpacer />
-                        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddRecipientsAsync">Add recipients</MudButton>
-                    </ToolBarContent>
-                    <Columns>
-                        <PropertyColumn Property="x => x.FullName" Title="Name">
-                            <CellTemplate>
-                                <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
-                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
-                            </CellTemplate>
-                        </PropertyColumn>
-                        <PropertyColumn Property="x => x.PersonaType" Title="Type" />
-                        <PropertyColumn Property="x => x.Organization" />
-                        <PropertyColumn Property="x => x.Suborganization" />
-                        <PropertyColumn Property="x => x.IsActive" Title="Status">
-                            <CellTemplate>
-                                @if (context.Item.IsActive)
-                                {
-                                    <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.Visibility">Active</MudChip>
-                                }
-                                else
-                                {
-                                    <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.VisibilityOff">Inactive</MudChip>
-                                }
-                            </CellTemplate>
-                        </PropertyColumn>
-                        <TemplateColumn>
-                            <CellTemplate>
-                                <MudStack Row="true" Justify="Justify.FlexEnd">
-                                    <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" Color="Color.Error" OnClick="@(() => RemoveRecipientAsync(context.Item.Id))" />
-                                </MudStack>
-                            </CellTemplate>
-                        </TemplateColumn>
-                    </Columns>
-                    <NoRecordsContent>
-                        <NoItemsFound />
-                    </NoRecordsContent>
-                    <PagerContent>
-                        <MudDataGridPager T="AccountProfileResult" />
-                    </PagerContent>
-                </MudDataGrid>
-            </MudItem>
-        }
+        <MudItem xs="12">
+            <MudText Typo="Typo.h6">Recipients</MudText>
+            <MudText Typo="Typo.subtitle1">Manage your recipients here.</MudText>
+            <MudDataGrid T="AccountProfileResult" Items="_recipients" @bind-SelectedItems="_selectedRecipients" MultiSelection="true"
+                         QuickFilter="Search" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+                <ToolBarContent>
+                    <MudSpacer />
+                    <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddRecipientsAsync">Add recipients</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="RemoveRecipientsAsync" Disabled="@(_selectedRecipients.Count == 0)">Remove</MudButton>
+                </ToolBarContent>
+                <Columns>
+                    <SelectColumn T="AccountProfileResult" />
+                    <PropertyColumn Property="x => x.FullName" Title="Name">
+                        <CellTemplate>
+                            <AccountLinkCell Id="@context.Item.Id" FullName="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                        </CellTemplate>
+                    </PropertyColumn>
+                    <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                    <PropertyColumn Property="x => x.Organization" />
+                    <PropertyColumn Property="x => x.Suborganization" />
+                </Columns>
+                <NoRecordsContent>
+                    <NoItemsFound />
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudDataGridPager T="AccountProfileResult" />
+                </PagerContent>
+            </MudDataGrid>
+        </MudItem>
     </MudGrid>
 }
 
@@ -145,12 +125,13 @@ else
 
     private bool IsEditMode => TemplateId.HasValue;
 
-    private bool _loading;
     private string? _search;
     private TemplateFormModel _formModel = new();
     private MudRichTextEdit _editor = default!;
     private CampaignDetailsResult? _campaign;
     private TemplateDetailsResult? _template;
+    private List<AccountProfileResult> _recipients = [];
+    private HashSet<AccountProfileResult> _selectedRecipients = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -160,6 +141,7 @@ else
         {
             _template = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
             _template.Adapt(_formModel);
+            _recipients = _template.Recipients.ToList();
         }
     }
 
@@ -205,59 +187,33 @@ else
             NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
         }
     }
+    
+    private async Task InsertLinkAsync(LinkResult link)
+        => await _editor.InsertHtmlAsync($"<a href=\"{link.Url}\" target=\"_blank\">{link.Name}</a>");
 
     public async Task AddRecipientsAsync()
     {
-        if (_template is null)
-            return;
-
-        var accounts = (await AccountService.GetAccountsAsync(isActive: true)).Where(x => !_template.Recipients.Any(y => y.Id == x.Id)).ToList();
-        var parameters = new DialogParameters<AccountSelectionDialog> { { x => x.Accounts, accounts } };
+        var accounts = (await AccountService.GetAccountsAsync(isActive: true)).Where(x => !_formModel.RecipientIds.Any(id => id == x.Id)).ToList();
+        var parameters = new DialogParameters<RecipientSelectionDialog> { { x => x.Accounts, accounts } };
         var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<AccountSelectionDialog>(null, parameters, options);
+        var dialog = await DialogService.ShowAsync<RecipientSelectionDialog>(null, parameters, options);
         var result = await dialog.Result;
 
-        if (result is not null && !result.Canceled && result.Data is IEnumerable<Guid> accountIds)
+        if (result is not null && !result.Canceled && result.Data is IEnumerable<AccountProfileResult> recipients)
         {
-            _loading = true;
-            StateHasChanged();
-
-            try
-            {
-                var command = new AddRecipientsCommand(_template.Id, accountIds);
-                await TemplateService.AddRecipientsAsync(command);
-                _template = await TemplateService.GetTemplateDetailsAsync(command.TemplateId);
-                await TemplateChanged.InvokeAsync();
-                Snackbar.Add("Success!", Severity.Success);
-            }
-            finally
-            {
-                _loading = false;
-            }
+            _recipients.AddRange(recipients);
+            _formModel.RecipientIds.AddRange(recipients.Select(x => x.Id));
         }
     }
 
-    private async Task RemoveRecipientAsync(Guid accountId)
+    private async Task RemoveRecipientsAsync()
     {
-        if (_template is null)
-            return;
-
-        _loading = true;
-
-        try
+        foreach (var recipient in _selectedRecipients)
         {
-            var command = new RemoveRecipientsCommand(_template.Id, accountId);
-            await TemplateService.RemoveRecipientsAsync(command);
-            _template = await TemplateService.GetTemplateDetailsAsync(command.TemplateId);
-            await TemplateChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
+            _recipients.Remove(recipient);
+            _formModel.RecipientIds.Remove(recipient.Id);
         }
-        finally
-        {
-            _loading = false;
-        }
+
+        _selectedRecipients.Clear();
     }
-
-    private async Task InsertLinkAsync(LinkResult link)
-        => await _editor.InsertHtmlAsync($"<a href=\"{link.Url}\" target=\"_blank\">{link.Name}</a>");
 }

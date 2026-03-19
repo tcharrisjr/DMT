@@ -1,9 +1,10 @@
 ﻿@using DMT.Web.Application.Accounts.Results
+@using DMT.Web.Components.Accounts
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">Select accounts</MudText>
-        <MudText Typo="Typo.subtitle1">Choose one or more accounts to assign to this group.</MudText>
+        <MudText Typo="Typo.h6">Select recipients</MudText>
+        <MudText Typo="Typo.subtitle1">Choose one or more recipients for this template.</MudText>
     </TitleContent>
     <DialogContent>
         <MudDataGrid T="AccountProfileResult" Items="Accounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
@@ -16,8 +17,7 @@
                 <SelectColumn T="AccountProfileResult" />
                 <PropertyColumn Property="x => x.FullName" Title="Name">
                     <CellTemplate>
-                        <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                        <AccountLinkCell Id="@context.Item.Id" FullName="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
                     </CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="x => x.PersonaType" Title="Type" />
@@ -50,15 +50,12 @@
 
     private Func<AccountProfileResult, bool> Search => x =>
     {
-        return string.IsNullOrWhiteSpace(_search)
-            || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase)
-            || x.EmailAddress.Contains(_search, StringComparison.OrdinalIgnoreCase)
-            || x.Organization.Contains(_search, StringComparison.OrdinalIgnoreCase);
+        return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };
 
     private void Cancel()
         => MudDialog.Cancel();
 
     private void Save()
-        => MudDialog.Close(_selectedItems.Select(x => x.Id));
+        => MudDialog.Close(_selectedItems);
 }

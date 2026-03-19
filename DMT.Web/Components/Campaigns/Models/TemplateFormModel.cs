@@ -23,4 +23,6 @@ public sealed class TemplateFormModel
     public string Body { get; set; } = string.Empty;
 
     public Guid CampaignId { get; set; }
+
+    public List<Guid> RecipientIds { get; set; } = [];
 }
