@@ -17,7 +17,7 @@
                 <SelectColumn T="AccountProfileResult" />
                 <PropertyColumn Property="x => x.FullName" Title="Name">
                     <CellTemplate>
-                        <AccountLinkCell Id="@context.Item.Id" FullName="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                        <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
                     </CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="x => x.PersonaType" Title="Type" />

@@ -3,7 +3,7 @@
         <MudIcon Icon="@Icons.Material.Outlined.Person" />
     </MudAvatar>
     <div>
-        <MudLink Href="@($"accounts/{Id}")" Underline="Underline.None" Class="fw-bolder">@FullName</MudLink>
+        <MudLink Href="@($"accounts/{Id}")" Underline="Underline.None" Class="fw-bolder">@Name</MudLink>
         <MudText Typo="Typo.body2" Class="mud-text-secondary">@EmailAddress</MudText>
     </div>
 </MudStack>
@@ -13,7 +13,7 @@
     public Guid Id { get; set; }
 
     [Parameter]
-    public required string FullName { get; set; }
+    public required string Name { get; set; }
 
     [Parameter]
     public required string EmailAddress { get; set; }
