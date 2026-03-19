@@ -5,6 +5,7 @@
 @using DMT.Web.Application.Campaigns.Services
 @using DMT.Web.Components.Campaigns.Models
 
+@inject CampaignService CampaignService
 @inject TemplateService TemplateService
 @inject AccountService AccountService
 @inject NavigationManager NavigationManager
@@ -29,7 +30,7 @@ else
     }
 
     <MudGrid>
-        <MudItem xs="12">
+        <MudItem xs="12" md="8">
             <MudPaper Class="pa-4">
                 <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
                     <DataAnnotationsValidator />
@@ -38,7 +39,7 @@ else
                         <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Variant="Variant.Outlined" Required="true" />
                         <MudTextField @bind-Value="_formModel.Subject" For="@(() => _formModel.Subject)" Label="Subject" Variant="Variant.Outlined" Required="true" />
                         <div>
-                            <MudRichTextEdit @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
+                            <MudRichTextEdit @ref="_editor" @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
                             <ValidationMessage For="@(() => _formModel.Body)" class="mt-2 mud-error-text" />
                         </div>
                         <MudStack Row="true">
@@ -54,9 +55,32 @@ else
             </MudPaper>
         </MudItem>
 
+        @if (_campaign is not null)
+        {
+            <MudItem xs="12" md="4">
+                <MudStack>
+                    @foreach (var link in _campaign.Links)
+                    {
+                        <MudPaper Class="pa-4">
+                            <MudStack Row="true" AlignItems="AlignItems.Center">
+                                <MudAvatar Color="Color.Primary">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Link" />
+                                </MudAvatar>
+                                <div>
+                                    <MudText Class="fw-bolder">@link.Name</MudText>
+                                    <MudLink Href="@link.Url" Target="_blank">@link.Url</MudLink>
+                                </div>
+                            </MudStack>
+                            <MudIconButton Icon="@Icons.Material.Outlined.AddLink" Size="Size.Small" Color="Color.Primary" title="Add link to template" OnClick="@(() => InsertLinkAsync(link))" />
+                        </MudPaper>
+                    }
+                </MudStack>
+            </MudItem>
+        }
+
         @if (_template is not null)
         {
-            <MudItem xs="12">
+            <MudItem xs="12" md="4">
                 <MudText Typo="Typo.h6">Recipients</MudText>
                 <MudText Typo="Typo.subtitle1">Manage your recipients here.</MudText>
                 <MudDataGrid T="AccountProfileResult" Items="_template.Recipients" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
@@ -124,10 +148,14 @@ else
     private bool _loading;
     private string? _search;
     private TemplateFormModel _formModel = new();
+    private MudRichTextEdit _editor = default!;
+    private CampaignDetailsResult? _campaign;
     private TemplateDetailsResult? _template;
 
     protected override async Task OnParametersSetAsync()
     {
+        _campaign = await CampaignService.GetCampaignDetailsAsync(CampaignId);
+
         if (TemplateId.HasValue)
         {
             _template = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
@@ -213,7 +241,7 @@ else
     {
         if (_template is null)
             return;
-            
+
         _loading = true;
 
         try
@@ -229,4 +257,7 @@ else
             _loading = false;
         }
     }
+
+    private async Task InsertLinkAsync(LinkResult link)
+        => await _editor.InsertHtmlAsync($"<a href=\"{link.Url}\" target=\"_blank\">{link.Name}</a>");
 }
