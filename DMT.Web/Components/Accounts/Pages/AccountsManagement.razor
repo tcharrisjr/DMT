@@ -1,0 +1,96 @@
+﻿@page "/accounts"
+@page "/accounts/{accountId:guid}"
+@layout MainLayout
+
+@using DMT.Web.Application.Accounts.Results
+@using DMT.Web.Application.Accounts.Services
+
+@inject AccountService AccountService
+@inject ISnackbar Snackbar
+
+@if (_loading)
+{
+    <LoadingScreen />
+}
+else
+{
+    if (AccountId.HasValue)
+    {
+        <AccountManager AccountId="AccountId.Value" AccountChanged="OnAccountChangedAsync" />
+    }
+
+    <div class="@DataGridVisibilityClass">
+        <MudText Typo="Typo.h5">Accounts</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mb-6">Browse all accounts and access detailed management options for each user.</MudText>
+        <MudDataGrid T="AccountProfileResult" Items="_accounts" QuickFilter="Search"
+                     Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+            <ToolBarContent>
+                <MudSpacer />
+                <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+            </ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.FullName" Title="Name">
+                    <CellTemplate>
+                        <AccountLinkCell Id="@context.Item.Id" FullName="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                <PropertyColumn Property="x => x.Organization" />
+                <PropertyColumn Property="x => x.Suborganization" />
+                <PropertyColumn Property="x => x.IsActive" Title="Status">
+                    <CellTemplate>
+                        @if (context.Item.IsActive)
+                        {
+                            <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.Visibility">Active</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.VisibilityOff">Inactive</MudChip>
+                        }
+                    </CellTemplate>
+                </PropertyColumn>
+            </Columns>
+            <NoRecordsContent>
+                <NoItemsFound />
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="AccountProfileResult" />
+            </PagerContent>
+        </MudDataGrid>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid? AccountId { get; set; }
+
+    private string DataGridVisibilityClass => AccountId.HasValue ? "d-none" : "d-block";
+
+    private bool _loading;
+    private string? _search;
+    private IReadOnlyList<AccountProfileResult>? _accounts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _loading = true;
+
+        try
+        {
+            _accounts = await AccountService.GetAccountsAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Func<AccountProfileResult, bool> Search => x =>
+    {
+        return string.IsNullOrWhiteSpace(_search)
+            || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    };
+
+    private async Task OnAccountChangedAsync()
+        => _accounts = await AccountService.GetAccountsAsync();
+}

@@ -1,0 +1,149 @@
+﻿@using DMT.Web.Application.Campaigns.Commands
+@using DMT.Web.Application.Campaigns.Results
+@using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Components.Campaigns.Models
+
+@inject CampaignService CampaignService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+@if (_campaign is null && IsEditMode)
+{
+    <LoadingScreen />
+}
+else
+{
+    @if (IsEditMode)
+    {
+        <MudText Typo="Typo.h5">Manage campaign</MudText>
+        <MudText Typo="Typo.subtitle1">Here you can manage all aspects of your campaign, including links and templates.</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.h5">Create campaign</MudText>
+        <MudText Typo="Typo.subtitle1">Fill out the form below to create a new campaign.</MudText>
+    }
+
+    <MudGrid>
+        <MudItem xs="12">
+            <MudPaper Class="pa-4">
+                <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
+                    <DataAnnotationsValidator />
+                    <MudStack>
+                        <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Required="true" Variant="Variant.Outlined" />
+                        <MudTextField @bind-Value="_formModel.Audience" For="@(() => _formModel.Audience)" Label="Audience" Required="true" Variant="Variant.Outlined" />
+                        <MudTextField @bind-Value="_formModel.Type" For="@(() => _formModel.Type)" Label="Type" Required="true" Variant="Variant.Outlined" />
+                        <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Lines="3" Required="true" Variant="Variant.Outlined" />
+                        <MudStack Row="true">
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">Delete</MudButton>
+                        </MudStack>
+                    </MudStack>
+                </EditForm>
+            </MudPaper>
+        </MudItem>
+
+        @if (_campaign is not null)
+        {
+            <MudItem xs="12">
+                <LinkManager CampaignId="_campaign.Id" Links="_campaign.Links" LinksChanged="OnLinksChangedAsync" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.h6">Templates</MudText>
+                <MudText Typo="Typo.subtitle1">Manage your templates here.</MudText>
+                <MudDataGrid T="TemplateSummaryResult" Items="_campaign.Templates">
+                    <ToolBarContent>
+                        <MudSpacer />
+                        <MudButton Href="@($"campaigns/{CampaignId}/templates/create")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add template</MudButton>
+                    </ToolBarContent>
+                    <Columns>
+                        <PropertyColumn Property="x => x.Name">
+                            <CellTemplate>
+                                <MudLink Href="@($"campaigns/{CampaignId}/templates/{context.Item.Id}")">@context.Item.Name</MudLink>
+                            </CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="x => x.Description" />
+                        <PropertyColumn Property="x => x.Subject" />
+                        <PropertyColumn Property="x => x.CreatedOn" Format="MM/dd/yyyy" />
+                    </Columns>
+                    <NoRecordsContent>
+                        <NoItemsFound />
+                    </NoRecordsContent>
+                    <PagerContent>
+                        <MudDataGridPager T="TemplateSummaryResult" />
+                    </PagerContent>
+                </MudDataGrid>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    [Parameter]
+    public Guid? CampaignId { get; set; }
+
+    [Parameter]
+    public EventCallback CampaignChanged { get; set; }
+
+    private bool IsEditMode => CampaignId.HasValue;
+
+    private CampaignFormModel _formModel = new();
+    private CampaignDetailsResult? _campaign;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (CampaignId.HasValue)
+        {
+            _campaign = await CampaignService.GetCampaignDetailsAsync(CampaignId.Value);
+            _campaign.Adapt(_formModel);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_formModel.Id == Guid.Empty)
+        {
+            var command = _formModel.Adapt<CreateCampaignCommand>();
+            Guid id = await CampaignService.CreateCampaignAsync(command);
+            await CampaignChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{id}", replace: true);
+        }
+        else
+        {
+            var command = _formModel.Adapt<UpdateCampaignCommand>();
+            await CampaignService.UpdateCampaignAsync(command);
+            _campaign = await CampaignService.GetCampaignDetailsAsync(command.Id);
+            await CampaignChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{command.Id}");
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_campaign is null)
+            return;
+
+        await CampaignService.DeleteCampaignAsync(_campaign.Id);
+        await CampaignChanged.InvokeAsync();
+        Snackbar.Add("Success!", Severity.Success);
+        NavigationManager.NavigateTo("campaigns");
+    }
+
+    private async Task OnLinksChangedAsync()
+    {
+        if (_campaign is null)
+            return;
+
+        _campaign = await CampaignService.GetCampaignDetailsAsync(_campaign.Id);
+    }
+
+    private async Task OnTemplatesChangedAsync()
+    {
+        if (_campaign is null)
+            return;
+
+        _campaign = await CampaignService.GetCampaignDetailsAsync(_campaign.Id);
+    }
+}

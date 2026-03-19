@@ -1,0 +1,111 @@
+﻿@using DMT.Web.Application.Accounts.Results
+@using DMT.Web.Application.Accounts.Services
+@using DMT.Web.Application.Roles.Commands
+@using DMT.Web.Application.Roles.Results
+@using DMT.Web.Application.Roles.Services
+
+@inject AccountService AccountService
+@inject RoleService RoleService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDataGrid T="RoleSummaryResult" Items="_accountRoles" Outlined="true" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search">
+    <ToolBarContent>
+        <MudSpacer />
+        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="GrantAsync">Grant roles</MudButton>
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name">
+            <CellTemplate>
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudAvatar Color="Color.Primary">
+                        <MudIcon Icon="@Icons.Material.Outlined.Shield" />
+                    </MudAvatar>
+                    <MudText Typo="Typo.body2">@context.Item.Name</MudText>
+                </MudStack>
+            </CellTemplate>
+        </PropertyColumn>
+        <AuthorizeView Roles="Admin" Context="adminContext">
+            <TemplateColumn>
+                <CellTemplate>
+                    <MudStack Row="true" Justify="Justify.FlexEnd">
+                        <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" Color="Color.Error" title="Revoke role" OnClick="@(() => RevokeAsync(context.Item))" />
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+        </AuthorizeView>
+    </Columns>
+    <NoRecordsContent>
+        <NoItemsFound />
+    </NoRecordsContent>
+    <PagerContent>
+        <MudDataGridPager T="RoleSummaryResult" />
+    </PagerContent>
+</MudDataGrid>
+
+@code {
+    [Parameter]
+    public required AccountProfileResult Account { get; set; }
+
+    private bool _loading;
+    private string? _search;
+    private IReadOnlyList<RoleSummaryResult> _accountRoles = [];
+    private IReadOnlyList<RoleSummaryResult> _roles = [];
+
+    protected override async Task OnInitializedAsync()
+        => _roles = await RoleService.GetRolesAsync();
+
+    protected override async Task OnParametersSetAsync()
+        => _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
+
+    private Func<RoleSummaryResult, bool> Search => x =>
+    {
+        return string.IsNullOrWhiteSpace(_search) || x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    };
+
+    public async Task GrantAsync()
+    {
+        var roles = _roles.Where(x => !_accountRoles.Any(y => y.Id == x.Id)).ToList();
+        var parameters = new DialogParameters<RoleSelectionDialog> { { x => x.Roles, roles } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<RoleSelectionDialog>(null, parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled && result.Data is IEnumerable<Guid> roleGuids)
+        {
+            _loading = true;
+            StateHasChanged();
+
+            try
+            {
+                var command = new GrantRolesCommand(Account.Id, roleGuids);
+                await RoleService.GrantRolesAsync(command);
+                _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
+                Snackbar.Add("Success!", Severity.Success);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task RevokeAsync(RoleSummaryResult role)
+    {
+        _loading = true;
+
+        try
+        {
+            var command = new RevokeRolesCommand(Account.Id, role.Id);
+            await RoleService.RevokeRolesAsync(command);
+            _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
+            Snackbar.Add("Success!", Severity.Success);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

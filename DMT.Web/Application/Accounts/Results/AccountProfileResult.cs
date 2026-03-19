@@ -1,0 +1,19 @@
+﻿namespace DMT.Web.Application.Accounts.Results;
+
+public sealed record AccountProfileResult
+{
+    public Guid Id { get; init; }
+    public required string FullName { get; init; }
+    public required string PersonaType { get; init; }
+    public string? Rank { get; init; }
+    public string? Service { get; init; }
+    public required string Organization { get; init; }
+    public string? Suborganization { get; init; }
+    public string? Division { get; init; }
+    public string? JobTitle { get; init; }
+    public required string EmailAddress { get; init; }
+    public string? PhoneNumber { get; init; }
+    public bool IsActive { get; init; }
+    public DateTime CreatedOn { get; init; }
+    public DateTime ModifiedOn { get; init; }
+}

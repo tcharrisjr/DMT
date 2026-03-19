@@ -1,0 +1,62 @@
+﻿@page "/"
+@layout MainLayout
+
+@using DMT.Web.Application.Campaigns.Results
+@using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Components.Campaigns
+
+@inject CampaignService CampaignService
+
+@if (_campaigns is null)
+{
+    <LoadingScreen />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12">
+            <MudPaper Class="pa-8">
+                <MudStack AlignItems="AlignItems.Center">
+                    <MudIcon Icon="@Icons.Material.Filled.Campaign" Size="Size.Large" Color="Color.Primary" />
+                    <MudText Typo="Typo.h4">Welcome to the Marketing Campaign Tool</MudText>
+                    <MudText Typo="Typo.subtitle1" Align="Align.Center" Class="mud-text-secondary">
+                        Create, manage, and track campaigns with a clean, consistent workflow.
+                    </MudText>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-8">
+                <MudText GutterBottom="true" Align="Align.Center">Total</MudText>
+                <MudText Typo="Typo.h5" Align="Align.Center" Color="Color.Primary">@_totalCount</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-8">
+                <MudText GutterBottom="true" Align="Align.Center">Active</MudText>
+                <MudText Typo="Typo.h5" Align="Align.Center" Color="Color.Success">@_activeCount</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-8">
+                <MudText GutterBottom="true" Align="Align.Center">Inactive</MudText>
+                <MudText Typo="Typo.h5" Align="Align.Center" Class="mud-text-secondary">@_inactiveCount</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private int _totalCount;
+    private int _activeCount;
+    private int _inactiveCount;
+    private IReadOnlyList<CampaignSummaryResult>? _campaigns;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _campaigns = await CampaignService.GetCampaignsAsync();
+        _totalCount = _campaigns.Count();
+        _activeCount = _campaigns.Count(c => c.IsActive);
+        _inactiveCount = _campaigns.Count(c => !c.IsActive);
+    }
+}

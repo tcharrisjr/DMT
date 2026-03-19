@@ -1,0 +1,20 @@
+﻿@inject IWebHostEnvironment Environment
+
+@if (Environment.IsDevelopment())
+{
+    <MudStack Class="classification-banner classification-banner-nipr">
+        <MudText>
+            <span class="d-none d-md-inline">This page contains dynamic content &ndash; Highest Possible Classification is</span>
+            <span class="fw-bolder">UNCLASSIFIED</span>
+        </MudText>
+    </MudStack>
+}
+else
+{
+    <MudStack Class="classification-banner classification-banner-sipr">
+        <MudText>
+            <span class="d-none d-md-inline">This page contains dynamic content &ndash; Highest Possible Classification is</span>
+            <span class="fw-bolder">SECRET//NOFORN</span>
+        </MudText>
+    </MudStack>
+}

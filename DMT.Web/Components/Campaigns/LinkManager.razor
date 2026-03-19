@@ -1,0 +1,150 @@
+﻿@using DMT.Web.Application.Campaigns.Commands
+@using DMT.Web.Application.Campaigns.Results
+@using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Components.Campaigns.Models
+
+@inject LinkService LinkService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h6">Links</MudText>
+<MudText Typo="Typo.subtitle1">Manage your links here.</MudText>
+<MudDataGrid T="LinkResult" Items="Links" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
+             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+    <ToolBarContent>
+        <MudSpacer />
+        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Create">Add link</MudButton>
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name" />
+        <PropertyColumn Property="x => x.Url">
+            <CellTemplate>
+                <MudLink Href="@context.Item.Url" Target="_blank">@context.Item.Url</MudLink>
+            </CellTemplate>
+        </PropertyColumn>
+        <TemplateColumn>
+            <CellTemplate>
+                <MudStack Row="true" Justify="Justify.FlexEnd">
+                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" title="Actions">
+                        <MudMenuItem Icon="@Icons.Material.Filled.Edit" Label="Edit" OnClick="@(() => Edit(context.Item))" />
+                        <MudMenuItem Icon="@Icons.Material.Filled.Delete" Label="Delete" OnClick="@(() => DeleteAsync(context.Item))" />
+                    </MudMenu>
+                </MudStack>
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+    <NoRecordsContent>
+        <NoItemsFound />
+    </NoRecordsContent>
+    <PagerContent>
+        <MudDataGridPager T="LinkResult" />
+    </PagerContent>
+</MudDataGrid>
+
+<MudDialog @bind-Visible="_visible" Options="_options">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_formModel.Id == Guid.Empty ? "Add link" : "Edit link")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <EditForm id="link-form" Model="_formModel" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <MudStack>
+                <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="_formModel.Url" For="@(() => _formModel.Url)" Label="Url" Variant="Variant.Outlined" Required="true" />
+            </MudStack>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton ButtonType="ButtonType.Submit" form="link-form" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Outlined.Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public Guid CampaignId { get; set; }
+
+    [Parameter]
+    public IReadOnlyCollection<LinkResult> Links { get; set; } = [];
+
+    [Parameter]
+    public EventCallback LinksChanged { get; set; }
+
+    private bool _loading;
+    private bool _visible;
+    private string? _search;
+    private LinkFormModel _formModel = new();
+    private DialogOptions _options = new DialogOptions { FullWidth = true };
+
+    private Func<LinkResult, bool> Search => x =>
+    {
+        return string.IsNullOrWhiteSpace(_search) || x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    };
+
+    private void Create()
+    {
+        _formModel = new LinkFormModel();
+        _visible = true;
+    }
+
+    private void Edit(LinkResult link)
+    {
+        link.Adapt(_formModel);
+        _visible = true;
+    }
+
+    private void Cancel()
+        => _visible = false;
+
+    public async Task SaveAsync()
+    {
+        _visible = false;
+        _loading = true;
+
+        try
+        {
+            if (_formModel.Id == Guid.Empty)
+            {
+                var command = _formModel.Adapt<AddLinkCommand>() with { CampaignId = CampaignId };
+                await LinkService.AddLinkAsync(command);
+            }
+            else
+            {
+                var command = _formModel.Adapt<UpdateLinkCommand>();
+                await LinkService.UpdateLinkAsync(command);
+            }
+
+            await LinksChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task DeleteAsync(LinkResult link)
+    {
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>();
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled)
+        {
+            _loading = true;
+            StateHasChanged();
+
+            try
+            {
+                await LinkService.RemoveLinkAsync(CampaignId, link.Id);
+                await LinksChanged.InvokeAsync();
+                Snackbar.Add("Success!", Severity.Success);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+    }
+}

@@ -1,0 +1,164 @@
+﻿@using DMT.Web.Application.Accounts.Results
+@using DMT.Web.Application.Accounts.Services
+@using DMT.Web.Domain.Accounts
+
+@inject AccountService AccountService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_account is null)
+{
+    <LoadingScreen />
+}
+else
+{
+    <MudText Typo="Typo.h5" Class="mb-1">Manage account</MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-6">Configure group memberships, assign roles, and control account activation status.</MudText>
+    <MudGrid>
+        <MudItem xs="12" lg="4">
+            <MudCard Outlined="true">
+                <MudCardContent>
+                    <MudList T="string" Dense="true" ReadOnly="true">
+                        <MudListItem>
+                            <AvatarContent>
+                                <MudAvatar>
+                                    <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                                </MudAvatar>
+                            </AvatarContent>
+                            <ChildContent>
+                                <MudText Class="fw-bolder">@_account.FullName</MudText>
+
+                                @if (!string.IsNullOrWhiteSpace(_account.JobTitle))
+                                {
+                                    <MudText>@_account.JobTitle</MudText>
+                                }
+
+                                <MudText>@($"{_account.Organization} {_account.Suborganization} {_account.Division}")</MudText>
+                            </ChildContent>
+                        </MudListItem>
+                        <MudListItem>
+                            <AvatarContent>
+                                <MudAvatar>
+                                    <MudIcon Icon="@Icons.Material.Outlined.Badge" />
+                                </MudAvatar>
+                            </AvatarContent>
+                            <ChildContent>
+                                <MudText Typo="Typo.subtitle2">Persona type</MudText>
+                                <MudText>@_account.PersonaType</MudText>
+                            </ChildContent>
+                        </MudListItem>
+
+                        @if (_account.PersonaType is PersonaTypes.Civilian)
+                        {
+                            <MudListItem>
+                                <AvatarContent>
+                                    <MudAvatar>
+                                        <MudIcon Icon="@Icons.Material.Outlined.Badge" />
+                                    </MudAvatar>
+                                </AvatarContent>
+                                <ChildContent>
+                                    <MudText Typo="Typo.subtitle2">Rank</MudText>
+                                    <MudText>@_account.Rank</MudText>
+                                </ChildContent>
+                            </MudListItem>
+                        }
+
+                        @if (_account.PersonaType is PersonaTypes.Military)
+                        {
+                            <MudListItem>
+                                <AvatarContent>
+                                    <MudAvatar>
+                                        <MudIcon Icon="@Icons.Material.Outlined.Badge" />
+                                    </MudAvatar>
+                                </AvatarContent>
+                                <ChildContent>
+                                    <MudText Typo="Typo.subtitle2">Rank</MudText>
+                                    <MudText>@($"{_account.Rank} ({_account.Service?.GetDisplayName()})")</MudText>
+                                </ChildContent>
+                            </MudListItem>
+                        }
+
+                        <MudListItem>
+                            <AvatarContent>
+                                <MudAvatar>
+                                    <MudIcon Icon="@Icons.Material.Outlined.Email" />
+                                </MudAvatar>
+                            </AvatarContent>
+                            <ChildContent>
+                                <MudText Typo="Typo.subtitle2">Email address</MudText>
+                                <MudText>@_account.EmailAddress</MudText>
+                            </ChildContent>
+                        </MudListItem>
+
+                        @if (!string.IsNullOrWhiteSpace(_account.PhoneNumber))
+                        {
+                            <MudListItem>
+                                <AvatarContent>
+                                    <MudAvatar>
+                                        <MudIcon Icon="@Icons.Material.Outlined.Phone" />
+                                    </MudAvatar>
+                                </AvatarContent>
+                                <ChildContent>
+                                    <MudText Typo="Typo.subtitle2">Phone number</MudText>
+                                    <MudText>@_account.PhoneNumber</MudText>
+                                </ChildContent>
+                            </MudListItem>
+                        }
+                    </MudList>
+                </MudCardContent>
+                <MudCardActions Class="pa-4 justify-center">
+                    @if (_account.IsActive)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.PersonOff" OnClick="DeactivateAsync">Deactivate</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Outlined.Person" OnClick="ActivateAsync">Activate</MudButton>
+                    }
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" lg="8">
+            <MudTabs Color="Color.Transparent" KeepPanelsAlive="true">
+                <MudTabPanel Text="Roles" Icon="@Icons.Material.Outlined.Shield">
+                    <AccountRolesManager Account="_account" />
+                </MudTabPanel>
+            </MudTabs>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter]
+    public Guid AccountId { get; set; }
+
+    [Parameter]
+    public EventCallback AccountChanged { get; set; }
+
+    private AccountProfileResult? _account;
+
+    protected override async Task OnInitializedAsync()
+        => _account ??= await AccountService.GetAccountProfileAsync(AccountId);
+
+    private async Task ActivateAsync()
+    {
+        await AccountService.ActivateAccountAsync(AccountId);
+        _account = await AccountService.GetAccountProfileAsync(AccountId);
+        await AccountChanged.InvokeAsync();
+        Snackbar.Add("Success!", Severity.Success);
+    }
+
+    private async Task DeactivateAsync()
+    {
+        var dialog = await DialogService.ShowAsync<DeactivationDialog>();
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled)
+        {
+            await AccountService.DeactivateAccountAsync(AccountId);
+            _account = await AccountService.GetAccountProfileAsync(AccountId);
+            await AccountChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+        }
+    }
+}

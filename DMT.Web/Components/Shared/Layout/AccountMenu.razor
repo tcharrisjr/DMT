@@ -1,0 +1,49 @@
+﻿@using System.Security.Claims
+
+@inject NavigationManager NavigationManager
+
+@implements IDisposable
+
+<MudIconButton Color="Color.Inherit" title="Account" OnClick="ToggleOpen">
+    <MudAvatar Variant="Variant.Outlined" Style="color: inherit; border-color: currentColor;">@_initials</MudAvatar>
+</MudIconButton>
+<MudOverlay @bind-Visible="_open" AutoClose="true" />
+<MudPopover Open="_open" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+    <MudStack AlignItems="AlignItems.Center" Class="pa-6">
+        <MudAvatar Size="Size.Large" Color="Color.Primary">@_initials</MudAvatar>
+        <MudText Typo="Typo.h6">Hi, @_firstName!</MudText>
+        <MudButton Href="logout" Variant="Variant.Filled" FullWidth="true" DropShadow="false" StartIcon="@Icons.Material.Outlined.Logout">Log out</MudButton>
+    </MudStack>
+</MudPopover>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    private bool _open;
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _initials = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var claimsPrincipal = (await AuthenticationStateTask).User;
+        _firstName = claimsPrincipal.FindFirstValue(ClaimTypes.GivenName) ?? string.Empty;
+        _lastName = claimsPrincipal.FindFirstValue(ClaimTypes.Surname) ?? string.Empty;
+        _initials = $"{_firstName[0]}{_lastName[0]}";
+
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    public void Dispose()
+        => NavigationManager.LocationChanged -= OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _open = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleOpen()
+        => _open = !_open;
+}

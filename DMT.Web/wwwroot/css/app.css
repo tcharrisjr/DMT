@@ -1,0 +1,92 @@
+﻿:root {
+    --classification-banner-height: 32px;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url(../fonts/roboto-v30-latin-300.woff2) format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(../fonts/roboto-v30-latin-400.woff2) format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url(../fonts/roboto-v30-latin-500.woff2) format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(../fonts/roboto-v30-latin-700.woff2) format('woff2');
+}
+
+.main-layout {
+    top: var(--classification-banner-height);
+}
+
+    .main-layout .mud-appbar {
+        top: var(--classification-banner-height);
+    }
+
+    .main-layout .mud-drawer {
+        top: calc(var(--classification-banner-height) + var(--mud-appbar-height)) !important;
+    }
+
+.classification-banner {
+    position: fixed;
+    top: 0;
+    z-index: 1300;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: var(--classification-banner-height);
+    background-color: #000000;
+    color: #ffffff;
+    font-size: var(--mud-typography-body1-size);
+}
+
+    .classification-banner.classification-banner-nipr {
+        background-color: #43A047;
+    }
+
+    .classification-banner.classification-banner-sipr {
+        background-color: #E53935;
+    }
+
+.fw-bolder {
+    font-weight: 500;
+}
+
+.fw-lighter {
+    font-weight: 300;
+}
+
+.h-100 {
+    height: 100%;
+}
+
+.vh-100 {
+    height: calc(100vh - (var(--classification-banner-height) + var(--mud-appbar-height)));
+}
+
+/* MudBlazor overrides */
+.mud-table-toolbar {
+    padding: 16px;
+    padding-inline: 16px;
+    gap: 8px;
+}

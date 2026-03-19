@@ -1,0 +1,45 @@
+﻿@using DMT.Web.Components.Identity
+
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="Themes.Default" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<ClassificationBanner />
+<Consent />
+<MudLayout Class="main-layout">
+    <MudAppBar Elevation="1">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudImage Width="50" Src="img/Department-of-Defense-Seal.png" Alt="Department of Defense Seal" />
+            <MudText Typo="Typo.h6" Style="text-transform: uppercase">Marketing Campaigns</MudText>
+        </MudStack>
+        <AuthorizeView>
+            <MudSpacer />
+            <AccountMenu />
+        </AuthorizeView>
+    </MudAppBar>
+    <MudDrawer Open="true" ClipMode="DrawerClipMode.Always">
+        <MudNavMenu Bordered="true" Class="pt-2">
+            <MudText Typo="Typo.overline" Class="px-3">Navigation</MudText>
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Home" IconColor="Color.Primary">Home</MudNavLink>
+            <MudNavLink Href="accounts" Icon="@Icons.Material.Outlined.Groups" IconColor="Color.Primary">Accounts</MudNavLink>
+            <MudNavLink Href="campaigns" Icon="@Icons.Material.Outlined.Campaign" IconColor="Color.Primary">Campaigns</MudNavLink>
+        </MudNavMenu>
+    </MudDrawer>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+    <MudScrollToTop>
+        <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Outlined.KeyboardArrowUp" title="Scroll to top" />
+    </MudScrollToTop>
+</MudLayout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

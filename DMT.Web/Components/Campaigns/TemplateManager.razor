@@ -1,0 +1,232 @@
+﻿@using DMT.Web.Application.Accounts.Results
+@using DMT.Web.Application.Accounts.Services
+@using DMT.Web.Application.Campaigns.Commands
+@using DMT.Web.Application.Campaigns.Results
+@using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Components.Campaigns.Models
+
+@inject TemplateService TemplateService
+@inject AccountService AccountService
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_template is null && IsEditMode)
+{
+    <LoadingScreen />
+}
+else
+{
+    @if (IsEditMode)
+    {
+        <MudText Typo="Typo.h5">Manage template</MudText>
+        <MudText Typo="Typo.subtitle1">Here you can manage your template and its recipients.</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.h5">Create template</MudText>
+        <MudText Typo="Typo.subtitle1">Fill out the form below to create a new template.</MudText>
+    }
+
+    <MudGrid>
+        <MudItem xs="12">
+            <MudPaper Class="pa-4">
+                <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
+                    <DataAnnotationsValidator />
+                    <MudStack>
+                        <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Variant="Variant.Outlined" Required="true" />
+                        <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Variant="Variant.Outlined" Required="true" />
+                        <MudTextField @bind-Value="_formModel.Subject" For="@(() => _formModel.Subject)" Label="Subject" Variant="Variant.Outlined" Required="true" />
+                        <div>
+                            <MudRichTextEdit @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
+                            <ValidationMessage For="@(() => _formModel.Body)" class="mt-2 mud-error-text" />
+                        </div>
+                        <MudStack Row="true">
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+
+                            @if (_template is not null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">Delete</MudButton>
+                            }
+                        </MudStack>
+                    </MudStack>
+                </EditForm>
+            </MudPaper>
+        </MudItem>
+
+        @if (_template is not null)
+        {
+            <MudItem xs="12">
+                <MudText Typo="Typo.h6">Recipients</MudText>
+                <MudText Typo="Typo.subtitle1">Manage your recipients here.</MudText>
+                <MudDataGrid T="AccountProfileResult" Items="_template.Recipients" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
+                             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+                    <ToolBarContent>
+                        <MudSpacer />
+                        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddRecipientsAsync">Add recipients</MudButton>
+                    </ToolBarContent>
+                    <Columns>
+                        <PropertyColumn Property="x => x.FullName" Title="Name">
+                            <CellTemplate>
+                                <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                            </CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                        <PropertyColumn Property="x => x.Organization" />
+                        <PropertyColumn Property="x => x.Suborganization" />
+                        <PropertyColumn Property="x => x.IsActive" Title="Status">
+                            <CellTemplate>
+                                @if (context.Item.IsActive)
+                                {
+                                    <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.Visibility">Active</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.VisibilityOff">Inactive</MudChip>
+                                }
+                            </CellTemplate>
+                        </PropertyColumn>
+                        <TemplateColumn>
+                            <CellTemplate>
+                                <MudStack Row="true" Justify="Justify.FlexEnd">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" Color="Color.Error" OnClick="@(() => RemoveRecipientAsync(context.Item.Id))" />
+                                </MudStack>
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <NoRecordsContent>
+                        <NoItemsFound />
+                    </NoRecordsContent>
+                    <PagerContent>
+                        <MudDataGridPager T="AccountProfileResult" />
+                    </PagerContent>
+                </MudDataGrid>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    [Parameter]
+    public Guid CampaignId { get; set; }
+
+    [Parameter]
+    public Guid? TemplateId { get; set; }
+
+    [Parameter]
+    public EventCallback TemplateChanged { get; set; }
+
+    private bool IsEditMode => TemplateId.HasValue;
+
+    private bool _loading;
+    private string? _search;
+    private TemplateFormModel _formModel = new();
+    private TemplateDetailsResult? _template;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TemplateId.HasValue)
+        {
+            _template = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
+            _template.Adapt(_formModel);
+        }
+    }
+
+    private Func<AccountProfileResult, bool> Search => x =>
+    {
+        return string.IsNullOrWhiteSpace(_search)
+            || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    };
+
+    private async Task SaveAsync()
+    {
+        if (_formModel.Id == Guid.Empty)
+        {
+            var command = _formModel.Adapt<AddTemplateCommand>() with { CampaignId = CampaignId };
+            Guid id = await TemplateService.AddTemplateAsync(command);
+            _template = await TemplateService.GetTemplateDetailsAsync(id);
+            await TemplateChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
+        }
+        else
+        {
+            var command = _formModel.Adapt<UpdateTemplateCommand>();
+            await TemplateService.UpdateTemplateAsync(command);
+            _template = await TemplateService.GetTemplateDetailsAsync(command.Id);
+            await TemplateChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_template is null)
+            return;
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>();
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled)
+        {
+            await TemplateService.RemoveTemplateAsync(CampaignId, _template.Id);
+            Snackbar.Add("Success!", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
+        }
+    }
+
+    public async Task AddRecipientsAsync()
+    {
+        if (_template is null)
+            return;
+
+        var accounts = (await AccountService.GetAccountsAsync(isActive: true)).Where(x => !_template.Recipients.Any(y => y.Id == x.Id)).ToList();
+        var parameters = new DialogParameters<AccountSelectionDialog> { { x => x.Accounts, accounts } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<AccountSelectionDialog>(null, parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled && result.Data is IEnumerable<Guid> accountIds)
+        {
+            _loading = true;
+            StateHasChanged();
+
+            try
+            {
+                var command = new AddRecipientsCommand(_template.Id, accountIds);
+                await TemplateService.AddRecipientsAsync(command);
+                _template = await TemplateService.GetTemplateDetailsAsync(command.TemplateId);
+                await TemplateChanged.InvokeAsync();
+                Snackbar.Add("Success!", Severity.Success);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task RemoveRecipientAsync(Guid accountId)
+    {
+        if (_template is null)
+            return;
+            
+        _loading = true;
+
+        try
+        {
+            var command = new RemoveRecipientsCommand(_template.Id, accountId);
+            await TemplateService.RemoveRecipientsAsync(command);
+            _template = await TemplateService.GetTemplateDetailsAsync(command.TemplateId);
+            await TemplateChanged.InvokeAsync();
+            Snackbar.Add("Success!", Severity.Success);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

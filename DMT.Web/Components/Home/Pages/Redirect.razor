@@ -1,0 +1,38 @@
+﻿@page "/redirect"
+@layout MinimalLayout
+@attribute [AllowAnonymous]
+
+@using DMT.Web.Application.Campaigns.Services
+@using DMT.Web.Application.Telemetry.Services
+@using Microsoft.AspNetCore.WebUtilities
+
+@inject ITelemetryTracker TelemetryTracker
+@inject LinkService LinkService
+@inject NavigationManager NavigationManager
+
+@code {
+    [SupplyParameterFromQuery]
+    public Guid CampaignId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public Guid LinkId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public Guid? TemplateId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        TelemetryTracker.TrackClick(CampaignId, LinkId, DateTime.UtcNow, TemplateId);
+        string? url = await LinkService.GetLinkUrlAsync(LinkId);
+
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            var destination = QueryHelpers.AddQueryString(url, "campaignId", CampaignId.ToString());
+            NavigationManager.NavigateTo(destination, forceLoad: true);
+        }
+        else
+        {
+            NavigationManager.NavigateTo("/", forceLoad: true);
+        }
+    }
+}

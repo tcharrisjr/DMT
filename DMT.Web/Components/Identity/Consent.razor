@@ -1,0 +1,88 @@
+﻿@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ProtectedLocalStorage ProtectedLocalStorage
+
+@implements IDisposable
+
+<MudDialog @bind-Visible="_visible" Options="_options">
+    <TitleContent>
+        <MudText Typo="Typo.h5" Align="Align.Center">DoD Notice and Consent</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Class="fw-bolder" GutterBottom="true" Align="Align.Justify">
+            You are accessing a U.S. Government (USG) Information System (IS) that is provided for USG-authorized use only.
+            By using this IS (which includes any device attached to this IS), you consent to the following conditions:
+        </MudText>
+        <MudList T="string" Dense="true" ReadOnly="true">
+            <MudListItem>
+                The USG routinely intercepts and monitors communications on this IS for purposes including, but not limited to, penetration testing, COMSEC monitoring,
+                network operations and defense, personnel misconduct (PM), law enforcement (LE), and counterintelligence (CI) investigations.
+            </MudListItem>
+            <MudListItem>
+                At any time, the USG may inspect and seize data stored on this IS.
+            </MudListItem>
+            <MudListItem>
+                Communications using, or data stored on, this IS are not private, are subject to routine monitoring, interception, and search, and may be disclosed or used for any USG authorized purpose.
+            </MudListItem>
+            <MudListItem>
+                This IS includes security measures (e.g., authentication and access controls) to protect USG interests--not for your personal benefit or privacy.
+            </MudListItem>
+            <MudListItem>
+                Notwithstanding the above, using this IS does not constitute consent to PM, LE or CI investigative searching or monitoring of the content of privileged communications, or work product,
+                related to personal representation or services by attorneys, psychotherapists, or clergy, and their assistants. Such communications and work product are private and confidential.
+            </MudListItem>
+        </MudList>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.ThumbUp" Class="mx-auto" OnClick="AgreeAsync">I agree</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private bool _visible;
+    private DialogOptions _options = new DialogOptions { BackdropClick = false };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            if (authenticationState.User.Identity?.IsAuthenticated is true)
+            {
+                await CheckConsentAsync();
+            }
+
+            AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        }
+    }
+
+    private async void OnAuthenticationStateChanged(Task<AuthenticationState> task)
+    {
+        var authenticationState = await task;
+
+        if (authenticationState.User.Identity?.IsAuthenticated is true)
+        {
+            await CheckConsentAsync();
+        }
+    }
+
+    public void Dispose()
+        => AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+
+    private async Task CheckConsentAsync()
+    {
+        bool consent = await ProtectedLocalStorage.SafeGetAsync<bool>("consent");
+
+        if (!consent)
+        {
+            _visible = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AgreeAsync()
+    {
+        await ProtectedLocalStorage.SetAsync("consent", true);
+        _visible = false;
+    }
+}

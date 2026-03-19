@@ -1,0 +1,110 @@
+﻿@page "/campaigns"
+@page "/campaigns/create"
+@page "/campaigns/{campaignId:guid}"
+@page "/campaigns/{campaignId:guid}/templates/create"
+@page "/campaigns/{campaignId:guid}/templates/{templateId:guid}"
+@layout MainLayout
+
+@using DMT.Web.Application.Campaigns.Results
+@using DMT.Web.Application.Campaigns.Services
+
+@inject CampaignService CampaignService
+@inject NavigationManager NavigationManager
+
+@implements IDisposable
+
+@if (_campaigns is null)
+{
+    <LoadingScreen />
+}
+else
+{
+    if (IsManagingCampaign)
+    {
+        if (IsManagingTemplate)
+        {
+            <TemplateManager CampaignId="CampaignId.GetValueOrDefault()" TemplateId="TemplateId" />
+        }
+        else
+        {
+            <CampaignManager CampaignId="CampaignId" CampaignChanged="OnCampaignChanged" />
+        }
+    }
+
+    <div class="@DataGridVisibilityClass">
+        <MudText Typo="Typo.h5">Campaigns</MudText>
+        <MudText Typo="Typo.subtitle1">Manage your campaigns here.</MudText>
+        <MudDataGrid T="CampaignSummaryResult" Items="_campaigns" QuickFilter="Search"
+                     Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+            <ToolBarContent>
+                <MudSpacer />
+                <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                <MudButton Href="campaigns/create" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Create campaign</MudButton>
+            </ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Name" Title="Name">
+                    <CellTemplate>
+                        <MudLink Href="@($"campaigns/{context.Item.Id}")" Class="fw-bolder">@context.Item.Name</MudLink>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Audience" />
+                <PropertyColumn Property="x => x.Type" />
+                <PropertyColumn Property="x => x.CreatedOn" Title="Created" Format="MM/dd/yyyy" />
+                <PropertyColumn Property="x => x.IsActive" Title="Status">
+                    <CellTemplate>
+                        @if (context.Item.IsActive)
+                        {
+                            <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.Visibility">Active</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.VisibilityOff">Inactive</MudChip>
+                        }
+                    </CellTemplate>
+                </PropertyColumn>
+            </Columns>
+            <NoRecordsContent>
+                <NoItemsFound />
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="CampaignSummaryResult" />
+            </PagerContent>
+        </MudDataGrid>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid? CampaignId { get; set; }
+
+    [Parameter]
+    public Guid? TemplateId { get; set; }
+
+    private bool IsManagingCampaign => NavigationManager.Uri.Contains("/campaigns/", StringComparison.OrdinalIgnoreCase);
+    private bool IsManagingTemplate => NavigationManager.Uri.Contains("/templates/", StringComparison.OrdinalIgnoreCase);
+    private string DataGridVisibilityClass => !IsManagingCampaign ? "d-block" : "d-none";
+
+    private string? _search;
+    private IReadOnlyList<CampaignSummaryResult>? _campaigns;
+
+    protected override async Task OnInitializedAsync()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+        _campaigns = await CampaignService.GetCampaignsAsync();
+    }
+
+    private Func<CampaignSummaryResult, bool> Search => x =>
+    {
+        return string.IsNullOrWhiteSpace(_search) || x.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    };
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+        => NavigationManager.LocationChanged -= OnLocationChanged;
+
+    private async Task OnCampaignChanged()
+        => _campaigns = await CampaignService.GetCampaignsAsync();
+}
