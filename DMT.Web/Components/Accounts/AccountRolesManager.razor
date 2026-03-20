@@ -9,14 +9,21 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<MudDataGrid T="RoleSummaryResult" Items="_accountRoles" Outlined="true" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search">
+<MudDataGrid T="RoleSummaryResult" Items="_accountRoles" Outlined="true" Loading="_loading" LoadingProgressColor="Color.Primary"
+             @bind-SelectedItems="_selectedRoles" MultiSelection="true" QuickFilter="Search">
     <ToolBarContent>
         <MudSpacer />
         <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="GrantAsync">Grant roles</MudButton>
+        <AuthorizeView Roles="Admin">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.PersonAddAlt1" OnClick="GrantAsync">Grant</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.PersonRemoveAlt1" OnClick="RevokeAsync" Disabled="@(!_selectedRoles.Any())">Revoke</MudButton>
+        </AuthorizeView>
     </ToolBarContent>
     <Columns>
+        <AuthorizeView Roles="Admin">
+            <SelectColumn T="RoleSummaryResult" />
+        </AuthorizeView>
         <PropertyColumn Property="x => x.Name">
             <CellTemplate>
                 <MudStack Row="true" AlignItems="AlignItems.Center">
@@ -27,15 +34,6 @@
                 </MudStack>
             </CellTemplate>
         </PropertyColumn>
-        <AuthorizeView Roles="Admin" Context="adminContext">
-            <TemplateColumn>
-                <CellTemplate>
-                    <MudStack Row="true" Justify="Justify.FlexEnd">
-                        <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" Color="Color.Error" title="Revoke role" OnClick="@(() => RevokeAsync(context.Item))" />
-                    </MudStack>
-                </CellTemplate>
-            </TemplateColumn>
-        </AuthorizeView>
     </Columns>
     <NoRecordsContent>
         <NoItemsFound />
@@ -53,6 +51,7 @@
     private string? _search;
     private IReadOnlyList<RoleSummaryResult> _accountRoles = [];
     private IReadOnlyList<RoleSummaryResult> _roles = [];
+    private HashSet<RoleSummaryResult> _selectedRoles = [];
 
     protected override async Task OnInitializedAsync()
         => _roles = await RoleService.GetRolesAsync();
@@ -92,13 +91,13 @@
         }
     }
 
-    private async Task RevokeAsync(RoleSummaryResult role)
+    private async Task RevokeAsync()
     {
         _loading = true;
 
         try
         {
-            var command = new RevokeRolesCommand(Account.Id, role.Id);
+            var command = new RevokeRolesCommand(Account.Id, _selectedRoles.Select(x => x.Id));
             await RoleService.RevokeRolesAsync(command);
             _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
             Snackbar.Add("Success!", Severity.Success);
