@@ -85,8 +85,61 @@
 }
 
 /* MudBlazor overrides */
+.mud-avatar-filled.mud-avatar-filled-primary {
+    color: var(--mud-palette-primary);
+    background-color: var(--mud-palette-primary-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-secondary {
+    color: var(--mud-palette-secondary);
+    background-color: var(--mud-palette-secondary-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-tertiary {
+    color: var(--mud-palette-tertiary);
+    background-color: var(--mud-palette-tertiary-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-info {
+    color: var(--mud-palette-info);
+    background-color: var(--mud-palette-info-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-success {
+    color: var(--mud-palette-success);
+    background-color: var(--mud-palette-success-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-warning {
+    color: var(--mud-palette-warning);
+    background-color: var(--mud-palette-warning-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-error {
+    color: var(--mud-palette-error);
+    background-color: var(--mud-palette-error-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-dark {
+    color: var(--mud-palette-dark);
+    background-color: var(--mud-palette-dark-hover);
+}
+
+.mud-avatar-filled.mud-avatar-filled-default {
+    color: var(--mud-palette-text-primary);
+    background-color: var(--mud-palette-action-default-hover);
+}
+
+.mud-select-input-extended {
+    font-size: 16px;
+}
+
 .mud-table-toolbar {
     padding: 16px;
     padding-inline: 16px;
     gap: 8px;
+}
+
+.mud-tabs-tabbar.mud-tabs-tabbar-transparent {
+    background-color: transparent;
 }
