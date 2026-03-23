@@ -23,6 +23,10 @@ public sealed class LinkEntityTypeConfiguration : IEntityTypeConfiguration<Link>
             .HasMaxLength(2048)
             .IsRequired();
 
+        builder.Property(x => x.TrackingUrl)
+            .HasMaxLength(2048)
+            .IsRequired();
+
         builder.Property(x => x.CampaignId)
             .IsRequired();
 

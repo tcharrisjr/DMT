@@ -24,6 +24,11 @@
                 <MudLink Href="@context.Item.Url" Target="_blank">@context.Item.Url</MudLink>
             </CellTemplate>
         </PropertyColumn>
+        <PropertyColumn Property="x => x.TrackingUrl" Title="Tracking Url">
+            <CellTemplate>
+                <MudLink Href="@context.Item.TrackingUrl" Target="_blank">@context.Item.TrackingUrl</MudLink>
+            </CellTemplate>
+        </PropertyColumn>
         <TemplateColumn>
             <CellTemplate>
                 <MudStack Row="true" Justify="Justify.FlexEnd">

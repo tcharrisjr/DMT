@@ -194,14 +194,8 @@ else
 
     private async Task InsertLinkAsync(LinkResult link)
     {
-        var queryParams = new Dictionary<string, string?>
-        {
-            ["campaignId"] = CampaignId.ToString(),
-            ["linkId"] = link.Id.ToString(),
-            ["templateId"] = TemplateId?.ToString()
-        };
-
-        var url = QueryHelpers.AddQueryString("/redirect", queryParams);
+        var queryParams = new Dictionary<string, string?> { ["templateId"] = TemplateId?.ToString() };
+        var url = QueryHelpers.AddQueryString(link.TrackingUrl, queryParams);
         await _editor.InsertHtmlAsync($"<a href=\"{url}\" target=\"_blank\">{link.Name}</a>");
     }
 

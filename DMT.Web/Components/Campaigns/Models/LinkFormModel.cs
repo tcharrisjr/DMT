@@ -11,7 +11,7 @@ public sealed class LinkFormModel
     public string Name { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(800)]
+    [StringLength(2048)]
     public string Url { get; set; } = string.Empty;
 
     public Guid CampaignId { get; set; }

@@ -10,7 +10,7 @@ public sealed class TelemetryTracker(IBackgroundJobClient backgroundJobClient, I
     private readonly IIdentityContext _identityContext = identityContext;
 
     private bool ShouldTrack()
-        => _identityContext.Roles.Any(r => r is "DASH" or "JDS");
+        => !_identityContext.Roles.Any(r => r is "DASH" or "JDS");
 
     public void TrackClick(Guid campaignId, Guid linkId, DateTime timestamp, Guid? templateId = null)
     {

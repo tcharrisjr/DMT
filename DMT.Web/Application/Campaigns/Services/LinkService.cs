@@ -6,9 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DMT.Web.Application.Campaigns.Services;
 
-public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory)
+public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory, IConfiguration configuration)
 {
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
+
+    private readonly string _url = configuration["App:Url"]
+        ?? throw new InvalidOperationException("Application URL is not configured.");
 
     public async Task<string?> GetLinkUrlAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -28,6 +31,8 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
             ?? throw new KeyNotFoundException($"Campaign '{command.CampaignId}' not found.");
 
         var link = command.Adapt<Link>();
+        link.TrackingUrl = $"{_url}/redirect?campaignId={campaign.Id}&linkId={link.Id}";
+
         campaign.AddLink(link);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -40,6 +45,8 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
             ?? throw new KeyNotFoundException($"Link '{command.Id}' not found.");
 
         command.Adapt(link);
+        link.TrackingUrl = $"{_url}/redirect?campaignId={link.CampaignId}&linkId={link.Id}";
+
         await db.SaveChangesAsync(cancellationToken);
     }
 

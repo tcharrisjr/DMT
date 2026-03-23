@@ -214,6 +214,11 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("TrackingUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)
