@@ -3,6 +3,7 @@ using DMT.Web.Application.Campaigns.Extensions;
 using DMT.Web.Application.Roles.Services;
 using DMT.Web.Application.Telemetry.Extensions;
 using DMT.Web.Components;
+using DMT.Web.Infrastructure.BackgroundJobs;
 using DMT.Web.Infrastructure.Email;
 using DMT.Web.Infrastructure.Identity.Extensions;
 using DMT.Web.Infrastructure.Identity.Filters;
@@ -41,6 +42,8 @@ builder.Services.AddHangfire(globalConfiguration => globalConfiguration
     .UseSqlServerStorage(builder.Configuration["ConnectionStrings:HangfireDb"])
     .UseSerilogLogProvider()
     .UseFilter(new AutomaticRetryAttribute { Attempts = 3 }));
+
+builder.Services.AddHangfireServer();
 
 // Add email services.
 builder.Services.AddEmailServices(builder.Configuration);
@@ -105,6 +108,11 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 app.UseAntiforgery();
 app.UseMiddleware<IdentityContextMiddleware>();
+
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = [new HangfireDashboardAuthorizationFilter()]
+});
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

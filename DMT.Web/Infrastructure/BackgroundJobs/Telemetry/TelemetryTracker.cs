@@ -1,6 +1,6 @@
-﻿using DMT.Web.Infrastructure.Identity.Context;
+﻿using DMT.Web.Application.Telemetry.Services;
+using DMT.Web.Infrastructure.Identity.Context;
 using Hangfire;
-using DMT.Web.Application.Telemetry.Services;
 
 namespace DMT.Web.Infrastructure.BackgroundJobs.Telemetry;
 
@@ -10,13 +10,14 @@ public sealed class TelemetryTracker(IBackgroundJobClient backgroundJobClient, I
     private readonly IIdentityContext _identityContext = identityContext;
 
     private bool ShouldTrack()
-        => !_identityContext.Roles.Any(r => r is "DASH" or "JDS");
+        => _identityContext.Roles.Any(r => r is "DASH" or "JDS");
 
-    public void TrackClick(Guid accountId, Guid linkId, DateTime timestamp, Guid? templateId = null)
+    public void TrackClick(Guid campaignId, Guid linkId, DateTime timestamp, Guid? templateId = null)
     {
         if (ShouldTrack())
         {
-            _backgroundJobClient.Enqueue<TrackClick>(job => job.ExecuteAsync(accountId, linkId, timestamp, templateId));
+            Guid accountId = _identityContext.AccountId.GetValueOrDefault();
+            _backgroundJobClient.Enqueue<TrackClick>(job => job.ExecuteAsync(accountId, campaignId, linkId, timestamp, templateId));
         }
     }
 }

@@ -318,6 +318,9 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("LinkId")
                         .HasColumnType("uniqueidentifier");
 
@@ -330,6 +333,8 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.HasKey("RowId");
 
                     b.HasIndex("AccountId");
+
+                    b.HasIndex("CampaignId");
 
                     b.HasIndex("LinkId");
 
@@ -440,6 +445,13 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DMT.Web.Domain.Campaigns.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("DMT.Web.Domain.Campaigns.Link", "Link")
                         .WithMany()
                         .HasForeignKey("LinkId")
@@ -454,6 +466,8 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
+
+                    b.Navigation("Campaign");
 
                     b.Navigation("Link");
 

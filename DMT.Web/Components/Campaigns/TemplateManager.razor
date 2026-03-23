@@ -191,9 +191,19 @@ else
             NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
         }
     }
-    
+
     private async Task InsertLinkAsync(LinkResult link)
-        => await _editor.InsertHtmlAsync($"<a href=\"{link.Url}\" target=\"_blank\">{link.Name}</a>");
+    {
+        var queryParams = new Dictionary<string, string?>
+        {
+            ["campaignId"] = CampaignId.ToString(),
+            ["linkId"] = link.Id.ToString(),
+            ["templateId"] = TemplateId?.ToString()
+        };
+
+        var url = QueryHelpers.AddQueryString("/redirect", queryParams);
+        await _editor.InsertHtmlAsync($"<a href=\"{url}\" target=\"_blank\">{link.Name}</a>");
+    }
 
     public async Task AddRecipientsAsync()
     {

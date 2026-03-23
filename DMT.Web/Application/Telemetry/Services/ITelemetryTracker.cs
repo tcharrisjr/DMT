@@ -2,5 +2,5 @@
 
 public interface ITelemetryTracker
 {
-    void TrackClick(Guid accountId, Guid linkId, DateTime timestamp, Guid? templateId = null);
+    void TrackClick(Guid campaignId, Guid linkId, DateTime timestamp, Guid? templateId = null);
 }

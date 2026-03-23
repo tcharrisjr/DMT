@@ -15,6 +15,9 @@ public sealed class ClickEntityTypeConfiguration : IEntityTypeConfiguration<Clic
         builder.Property(x => x.AccountId)
             .IsRequired();
 
+        builder.Property(x => x.CampaignId)
+            .IsRequired();
+
         builder.Property(x => x.LinkId)
             .IsRequired();
 
@@ -29,6 +32,8 @@ public sealed class ClickEntityTypeConfiguration : IEntityTypeConfiguration<Clic
         // Indexes
         builder.HasIndex(x => x.AccountId);
 
+        builder.HasIndex(x => x.CampaignId);
+
         builder.HasIndex(x => x.LinkId);
 
         builder.HasIndex(x => x.TemplateId);
@@ -37,6 +42,13 @@ public sealed class ClickEntityTypeConfiguration : IEntityTypeConfiguration<Clic
         builder.HasOne(x => x.Account)
             .WithMany()
             .HasForeignKey(x => x.AccountId)
+            .HasPrincipalKey(x => x.Id)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Campaign)
+            .WithMany()
+            .HasForeignKey(x => x.CampaignId)
             .HasPrincipalKey(x => x.Id)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);

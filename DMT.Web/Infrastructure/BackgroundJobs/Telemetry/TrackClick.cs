@@ -1,5 +1,5 @@
-﻿using DMT.Web.Infrastructure.Persistence;
-using DMT.Web.Domain.Telemetry;
+﻿using DMT.Web.Domain.Telemetry;
+using DMT.Web.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DMT.Web.Infrastructure.BackgroundJobs.Telemetry;
@@ -9,11 +9,12 @@ public sealed class TrackClick(IDbContextFactory<AppDbContext> dbContextFactory,
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
     private readonly ILogger<TrackClick> _logger = logger;
 
-    public async Task ExecuteAsync(Guid accountId, Guid linkId, DateTime timestamp, Guid? templateId = null)
+    public async Task ExecuteAsync(Guid accountId, Guid campaignId, Guid linkId, DateTime timestamp, Guid? templateId = null)
     {
         var click = new Click
         {
             AccountId = accountId,
+            CampaignId = campaignId,
             LinkId = linkId,
             TemplateId = templateId,
             Timestamp = timestamp,

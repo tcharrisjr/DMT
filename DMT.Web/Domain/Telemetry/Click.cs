@@ -5,10 +5,13 @@ namespace DMT.Web.Domain.Telemetry;
 
 public sealed class Click
 {
-    public Guid AccountId { get; init; }
+    public required Guid AccountId { get; init; }
     public Account Account { get; private set; } = default!;
 
-    public Guid LinkId { get; init; }
+    public required Guid CampaignId { get; init; }
+    public Campaign Campaign { get; private set; } = default!;
+
+    public required Guid LinkId { get; init; }
     public Link Link { get; private set; } = default!;
 
     public Guid? TemplateId { get; init; }
