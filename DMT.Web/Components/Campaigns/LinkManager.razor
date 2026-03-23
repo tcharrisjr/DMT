@@ -85,7 +85,7 @@
 
     private void Create()
     {
-        _formModel = new LinkFormModel();
+        _formModel = new LinkFormModel() { CampaignId = CampaignId };
         _visible = true;
     }
 
@@ -107,7 +107,7 @@
         {
             if (_formModel.Id == Guid.Empty)
             {
-                var command = _formModel.Adapt<AddLinkCommand>() with { CampaignId = CampaignId };
+                var command = _formModel.Adapt<AddLinkCommand>();
                 await LinkService.AddLinkAsync(command);
             }
             else

@@ -23,7 +23,7 @@ public sealed class LinkEntityTypeConfiguration : IEntityTypeConfiguration<Link>
             .HasMaxLength(2048)
             .IsRequired();
 
-        builder.Property<Guid>("CampaignId")
+        builder.Property(x => x.CampaignId)
             .IsRequired();
 
         // Keys
@@ -32,12 +32,12 @@ public sealed class LinkEntityTypeConfiguration : IEntityTypeConfiguration<Link>
         builder.HasAlternateKey(x => x.Id);
 
         // Indexes
-        builder.HasIndex("CampaignId");
+        builder.HasIndex(x => x.CampaignId);
 
         // Relationships
         builder.HasOne<Campaign>()
             .WithMany(x => x.Links)
-            .HasForeignKey("CampaignId")
+            .HasForeignKey(x => x.CampaignId)
             .HasPrincipalKey(x => x.Id)
             .IsRequired();
     }

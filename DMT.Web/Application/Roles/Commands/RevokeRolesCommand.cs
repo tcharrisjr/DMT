@@ -1,7 +1,10 @@
 ﻿namespace DMT.Web.Application.Roles.Commands;
 
-public sealed record RevokeRolesCommand(IEnumerable<Guid> AccountIds, IEnumerable<Guid> RoleIds)
+public sealed class RevokeRolesCommand(IEnumerable<Guid> accountIds, IEnumerable<Guid> roleIds)
 {
+    public IEnumerable<Guid> AccountIds { get; init; } = accountIds;
+    public IEnumerable<Guid> RoleIds { get; init; } = roleIds;
+
     public RevokeRolesCommand(Guid accountId, Guid roleId)
         : this([accountId], [roleId]) { }
 

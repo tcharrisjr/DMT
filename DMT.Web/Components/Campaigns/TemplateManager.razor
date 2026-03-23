@@ -143,6 +143,10 @@ else
             _template.Adapt(_formModel);
             _recipients = _template.Recipients.ToList();
         }
+        else
+        {
+            _formModel = new TemplateFormModel { CampaignId = CampaignId };
+        }
     }
 
     private Func<AccountProfileResult, bool> Search => x =>
@@ -155,7 +159,7 @@ else
     {
         if (_formModel.Id == Guid.Empty)
         {
-            var command = _formModel.Adapt<AddTemplateCommand>() with { CampaignId = CampaignId };
+            var command = _formModel.Adapt<AddTemplateCommand>();
             Guid id = await TemplateService.AddTemplateAsync(command);
             _template = await TemplateService.GetTemplateDetailsAsync(id);
             await TemplateChanged.InvokeAsync();

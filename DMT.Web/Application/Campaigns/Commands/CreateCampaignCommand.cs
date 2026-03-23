@@ -1,6 +1,6 @@
 ﻿namespace DMT.Web.Application.Campaigns.Commands;
 
-public sealed record CreateCampaignCommand
+public sealed class CreateCampaignCommand
 {
     public required string Name { get; init; }
     public required string Description { get; init; }

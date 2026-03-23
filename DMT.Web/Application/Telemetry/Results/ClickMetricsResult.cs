@@ -2,7 +2,7 @@
 
 namespace DMT.Web.Application.Telemetry.Results;
 
-public sealed record ClickMetricsResult
+public sealed class ClickMetricsResult
 {
     public IReadOnlyList<ClickEvent> Clicks { get; init; } = [];
     public double Range { get; init; }

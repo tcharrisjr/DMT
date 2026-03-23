@@ -32,6 +32,9 @@ public sealed class TemplateEntityTypeConfiguration : IEntityTypeConfiguration<T
            .HasMaxLength(4000)
            .IsRequired();
 
+        builder.Property(x => x.CampaignId)
+            .IsRequired();
+
         builder.Property(x => x.CreatedOn)
             .IsRequired();
 
@@ -44,20 +47,17 @@ public sealed class TemplateEntityTypeConfiguration : IEntityTypeConfiguration<T
         builder.Property(x => x.ModifiedById)
             .IsRequired();
 
-        builder.Property<Guid>("CampaignId")
-            .IsRequired();
-
         // Keys
         builder.HasKey("RowId");
 
         builder.HasAlternateKey(x => x.Id);
 
         // Indexes
+        builder.HasIndex(x => x.CampaignId);
+
         builder.HasIndex(x => x.CreatedById);
 
         builder.HasIndex(x => x.ModifiedById);
-
-        builder.HasIndex("CampaignId");
 
         // Relationships
         builder.HasOne(x => x.CreatedBy)
@@ -76,7 +76,7 @@ public sealed class TemplateEntityTypeConfiguration : IEntityTypeConfiguration<T
 
         builder.HasOne<Campaign>()
             .WithMany(x => x.Templates)
-            .HasForeignKey("CampaignId")
+            .HasForeignKey(x => x.CampaignId)
             .HasPrincipalKey(x => x.Id)
             .IsRequired();
 

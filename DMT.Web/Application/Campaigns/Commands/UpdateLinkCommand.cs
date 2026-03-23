@@ -1,8 +1,8 @@
 ﻿namespace DMT.Web.Application.Campaigns.Commands;
 
-public sealed record UpdateLinkCommand
+public sealed class UpdateLinkCommand
 {
-    public Guid Id { get; init; }
+    public required Guid Id { get; init; }
     public required string Name { get; init; }
     public required string Url { get; init; }
 }

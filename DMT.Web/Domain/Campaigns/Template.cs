@@ -12,6 +12,7 @@ public sealed class Template : IAudited
     public required string Description { get; set; }
     public required string Subject { get; set; }
     public required string Body { get; set; }
+    public required Guid CampaignId { get; set; }
 
     public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
     public Guid CreatedById { get; set; }

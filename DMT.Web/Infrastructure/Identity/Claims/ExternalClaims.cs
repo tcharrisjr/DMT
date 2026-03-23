@@ -1,6 +1,6 @@
 ﻿namespace DMT.Web.Infrastructure.Identity.Claims;
 
-public sealed record ExternalClaims
+public sealed class ExternalClaims
 {
     public Guid Id { get; init; }
     public required string Uid { get; init; }
