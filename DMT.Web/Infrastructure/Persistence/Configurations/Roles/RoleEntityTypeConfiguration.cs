@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DMT.Web.Infrastructure.Persistence.Configurations.Permissions;
+namespace DMT.Web.Infrastructure.Persistence.Configurations.Roles;
 
 public sealed class RoleEntityTypeConfiguration : IEntityTypeConfiguration<Role>
 {
