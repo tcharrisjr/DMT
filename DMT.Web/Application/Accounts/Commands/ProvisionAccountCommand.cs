@@ -1,6 +1,6 @@
 ﻿namespace DMT.Web.Application.Accounts.Commands;
 
-public sealed class ProvisionAccountCommand
+public sealed record ProvisionAccountCommand
 {
     public required string Uid { get; init; }
     public required string FirstName { get; init; }

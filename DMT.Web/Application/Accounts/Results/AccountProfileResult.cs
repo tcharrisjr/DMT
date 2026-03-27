@@ -1,6 +1,6 @@
 ﻿namespace DMT.Web.Application.Accounts.Results;
 
-public sealed class AccountProfileResult
+public sealed record AccountProfileResult
 {
     public required Guid Id { get; init; }
     public required string FullName { get; init; }

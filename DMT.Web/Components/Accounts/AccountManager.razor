@@ -3,6 +3,7 @@
 @using DMT.Web.Domain.Accounts
 
 @inject AccountService AccountService
+@inject NavigationManager NavigationManager
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
@@ -16,7 +17,7 @@ else
     <MudText Typo="Typo.subtitle1" Class="mb-6">Configure group memberships, assign roles, and control account activation status.</MudText>
     <MudGrid>
         <MudItem xs="12" lg="4">
-            <MudCard Outlined="true">
+            <MudCard>
                 <MudCardContent>
                     <MudList T="string" Dense="true" ReadOnly="true">
                         <MudListItem>
@@ -26,14 +27,14 @@ else
                                 </MudAvatar>
                             </AvatarContent>
                             <ChildContent>
-                                <MudText Class="fw-bolder">@_account.FullName</MudText>
+                                <MudText Class="fw-bolder">@_account.Profile.FullName</MudText>
 
-                                @if (!string.IsNullOrWhiteSpace(_account.JobTitle))
+                                @if (!string.IsNullOrWhiteSpace(_account.Profile.JobTitle))
                                 {
-                                    <MudText>@_account.JobTitle</MudText>
+                                    <MudText>@_account.Profile.JobTitle</MudText>
                                 }
 
-                                <MudText>@($"{_account.Organization} {_account.Suborganization} {_account.Division}")</MudText>
+                                <MudText>@($"{_account.Profile.Organization} {_account.Profile.Suborganization} {_account.Profile.Division}")</MudText>
                             </ChildContent>
                         </MudListItem>
                         <MudListItem>
@@ -44,11 +45,11 @@ else
                             </AvatarContent>
                             <ChildContent>
                                 <MudText Typo="Typo.subtitle2">Persona type</MudText>
-                                <MudText>@_account.PersonaType</MudText>
+                                <MudText>@_account.Profile.PersonaType</MudText>
                             </ChildContent>
                         </MudListItem>
 
-                        @if (_account.PersonaType is PersonaTypes.Civilian)
+                        @if (_account.Profile.PersonaType is PersonaTypes.Civilian)
                         {
                             <MudListItem>
                                 <AvatarContent>
@@ -58,12 +59,12 @@ else
                                 </AvatarContent>
                                 <ChildContent>
                                     <MudText Typo="Typo.subtitle2">Rank</MudText>
-                                    <MudText>@_account.Rank</MudText>
+                                    <MudText>@_account.Profile.Rank</MudText>
                                 </ChildContent>
                             </MudListItem>
                         }
 
-                        @if (_account.PersonaType is PersonaTypes.Military)
+                        @if (_account.Profile.PersonaType is PersonaTypes.Military)
                         {
                             <MudListItem>
                                 <AvatarContent>
@@ -73,7 +74,7 @@ else
                                 </AvatarContent>
                                 <ChildContent>
                                     <MudText Typo="Typo.subtitle2">Rank</MudText>
-                                    <MudText>@($"{_account.Rank} ({_account.Service?.GetDisplayName()})")</MudText>
+                                    <MudText>@($"{_account.Profile.Rank} ({_account.Profile.Service?.GetDisplayName()})")</MudText>
                                 </ChildContent>
                             </MudListItem>
                         }
@@ -86,11 +87,11 @@ else
                             </AvatarContent>
                             <ChildContent>
                                 <MudText Typo="Typo.subtitle2">Email address</MudText>
-                                <MudText>@_account.EmailAddress</MudText>
+                                <MudText>@_account.Profile.EmailAddress</MudText>
                             </ChildContent>
                         </MudListItem>
 
-                        @if (!string.IsNullOrWhiteSpace(_account.PhoneNumber))
+                        @if (!string.IsNullOrWhiteSpace(_account.Profile.PhoneNumber))
                         {
                             <MudListItem>
                                 <AvatarContent>
@@ -100,14 +101,14 @@ else
                                 </AvatarContent>
                                 <ChildContent>
                                     <MudText Typo="Typo.subtitle2">Phone number</MudText>
-                                    <MudText>@_account.PhoneNumber</MudText>
+                                    <MudText>@_account.Profile.PhoneNumber</MudText>
                                 </ChildContent>
                             </MudListItem>
                         }
                     </MudList>
                 </MudCardContent>
                 <MudCardActions Class="pa-4 justify-center">
-                    @if (_account.IsActive)
+                    @if (_account.Profile.IsActive)
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.PersonOff" OnClick="DeactivateAsync">Deactivate</MudButton>
                     }
@@ -121,7 +122,7 @@ else
         <MudItem xs="12" lg="8">
             <MudTabs Color="Color.Transparent" KeepPanelsAlive="true">
                 <MudTabPanel Text="Roles" Icon="@Icons.Material.Outlined.Shield">
-                    <AccountRolesManager Account="_account" />
+                    <AccountRolesManager AccountId="_account.Profile.Id" AccountRoles="_account.Roles" />
                 </MudTabPanel>
             </MudTabs>
         </MudItem>
@@ -135,30 +136,54 @@ else
     [Parameter]
     public EventCallback AccountChanged { get; set; }
 
-    private AccountProfileResult? _account;
+    private AccountDetailsResult? _account;
 
     protected override async Task OnInitializedAsync()
-        => _account ??= await AccountService.GetAccountProfileAsync(AccountId);
+        => await LoadAccountAsync();
+
+    private async Task LoadAccountAsync()
+    {
+        var result = await AccountService.GetAccountDetailsAsync(AccountId);
+
+        result.Switch(
+            account => _account = account,
+            notFound => NavigationManager.NavigateTo("not-found", replace: true)
+        );
+    }
 
     private async Task ActivateAsync()
     {
-        await AccountService.ActivateAccountAsync(AccountId);
-        _account = await AccountService.GetAccountProfileAsync(AccountId);
+        var result = await AccountService.ActivateAccountAsync(AccountId);
+
+        if (result.TryPickT1(out var error, out var success))
+        {
+            Snackbar.Add(error.Message, Severity.Error);
+            return;
+        }
+
+        await LoadAccountAsync();
         await AccountChanged.InvokeAsync();
-        Snackbar.Add("Success!", Severity.Success);
+        Snackbar.Add(success.Message, Severity.Success);
     }
 
     private async Task DeactivateAsync()
     {
         var dialog = await DialogService.ShowAsync<DeactivationDialog>();
-        var result = await dialog.Result;
+        var dialogResult = await dialog.Result;
 
-        if (result is not null && !result.Canceled)
+        if (dialogResult is null || dialogResult.Canceled)
+            return;
+
+        var deactivateResult = await AccountService.DeactivateAccountAsync(AccountId);
+
+        if (deactivateResult.TryPickT1(out var error, out var success))
         {
-            await AccountService.DeactivateAccountAsync(AccountId);
-            _account = await AccountService.GetAccountProfileAsync(AccountId);
-            await AccountChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
+            Snackbar.Add(error.Message, Severity.Error);
+            return;
         }
+
+        await LoadAccountAsync();
+        await AccountChanged.InvokeAsync();
+        Snackbar.Add(success.Message, Severity.Success);
     }
 }

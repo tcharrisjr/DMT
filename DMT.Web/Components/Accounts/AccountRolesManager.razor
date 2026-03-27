@@ -9,7 +9,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<MudDataGrid T="RoleSummaryResult" Items="_accountRoles" Outlined="true" Loading="_loading" LoadingProgressColor="Color.Primary"
+<MudDataGrid T="RoleSummaryResult" Items="AccountRoles" Loading="_loading" LoadingProgressColor="Color.Primary"
              @bind-SelectedItems="_selectedRoles" MultiSelection="true" QuickFilter="Search">
     <ToolBarContent>
         <MudSpacer />
@@ -45,19 +45,31 @@
 
 @code {
     [Parameter]
-    public required AccountProfileResult Account { get; set; }
+    public required Guid AccountId { get; set; }
+
+    [Parameter]
+    public required IReadOnlyList<RoleSummaryResult> AccountRoles { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<RoleSummaryResult>> AccountRolesChanged { get; set; }
 
     private bool _loading;
     private string? _search;
-    private IReadOnlyList<RoleSummaryResult> _accountRoles = [];
     private IReadOnlyList<RoleSummaryResult> _roles = [];
     private HashSet<RoleSummaryResult> _selectedRoles = [];
 
     protected override async Task OnInitializedAsync()
         => _roles = await RoleService.GetRolesAsync();
 
-    protected override async Task OnParametersSetAsync()
-        => _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
+    private async Task RefreshAsync()
+    {
+        var result = await AccountService.GetAccountDetailsAsync(AccountId);
+
+        result.Switch(
+            account => AccountRoles = account.Roles,
+            notFound => Snackbar.Add(notFound.Message, Severity.Error)
+        );
+    }
 
     private Func<RoleSummaryResult, bool> Search => x =>
     {
@@ -66,28 +78,36 @@
 
     public async Task GrantAsync()
     {
-        var roles = _roles.Where(x => !_accountRoles.Any(y => y.Id == x.Id)).ToList();
+        var roles = _roles.Where(x => !AccountRoles.Any(y => y.Id == x.Id)).ToList();
         var parameters = new DialogParameters<RoleSelectionDialog> { { x => x.Roles, roles } };
         var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
         var dialog = await DialogService.ShowAsync<RoleSelectionDialog>(null, parameters, options);
-        var result = await dialog.Result;
+        var dialogResult = await dialog.Result;
 
-        if (result is not null && !result.Canceled && result.Data is IEnumerable<Guid> roleGuids)
+        if (dialogResult is null || dialogResult.Canceled || dialogResult.Data is not IEnumerable<Guid> roleIds)
+            return;
+
+        _loading = true;
+        StateHasChanged();
+
+        try
         {
-            _loading = true;
-            StateHasChanged();
+            var command = new GrantRolesCommand(AccountId, roleIds);
+            var result = await RoleService.GrantRolesAsync(command);
 
-            try
+            if (result.TryPickT1(out var error, out var success))
             {
-                var command = new GrantRolesCommand(Account.Id, roleGuids);
-                await RoleService.GrantRolesAsync(command);
-                _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
-                Snackbar.Add("Success!", Severity.Success);
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
             }
-            finally
-            {
-                _loading = false;
-            }
+
+            await RefreshAsync();
+            await AccountRolesChanged.InvokeAsync(AccountRoles);
+            Snackbar.Add(success.Message, Severity.Success);
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 
@@ -97,10 +117,18 @@
 
         try
         {
-            var command = new RevokeRolesCommand(Account.Id, _selectedRoles.Select(x => x.Id));
-            await RoleService.RevokeRolesAsync(command);
-            _accountRoles = await AccountService.GetAccountRolesAsync(Account.Id);
-            Snackbar.Add("Success!", Severity.Success);
+            var command = new RevokeRolesCommand(AccountId, _selectedRoles.Select(x => x.Id));
+            var result = await RoleService.RevokeRolesAsync(command);
+
+            if (result.TryPickT1(out var error, out var success))
+            {
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
+            }
+
+            await RefreshAsync();
+            await AccountRolesChanged.InvokeAsync(AccountRoles);
+            Snackbar.Add(success.Message, Severity.Success);
         }
         finally
         {
