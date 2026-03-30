@@ -162,18 +162,4 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
             return new Error();
         }
     }
-
-    public async Task<IReadOnlyList<RoleSummaryResult>> GetAccountRolesAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        if (!await db.Accounts.AnyAsync(a => a.Id == id, cancellationToken))
-            throw new KeyNotFoundException($"Account '{id}' not found.");
-
-        return await db.Accounts
-            .Where(a => a.Id == id)
-            .SelectMany(a => a.Roles)
-            .ProjectToType<RoleSummaryResult>()
-            .ToListAsync(cancellationToken);
-    }
 }
