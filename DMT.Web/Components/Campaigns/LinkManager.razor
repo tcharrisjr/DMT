@@ -152,7 +152,7 @@
         var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>();
         var dialogResult = await dialog.Result;
 
-        if (dialogResult is null || !dialogResult.Canceled)
+        if (dialogResult is null || dialogResult.Canceled)
             return;
 
         _loading = true;

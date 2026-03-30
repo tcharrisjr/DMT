@@ -135,18 +135,43 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var result = await CampaignService.GetCampaignDetailsAsync(CampaignId);
+        var campaignResult = await CampaignService.GetCampaignDetailsAsync(CampaignId);
 
-        result.Switch(
+        campaignResult.Switch(
             campaign => _campaign = campaign,
             notFound => NavigationManager.NavigateTo("not-found", replace: true)
         );
 
         if (TemplateId.HasValue)
         {
-            _template = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
-            _template.Adapt(_formModel);
-            _recipients = _template.Recipients.ToList();
+            var templateResult = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
+
+            templateResult.Switch(
+                template =>
+                {
+                    _template = template;
+                    _template.Adapt(_formModel);
+                    _recipients = _template.Recipients.ToList();
+                },
+                notFound => NavigationManager.NavigateTo("not-found", replace: true)
+            );
+        }
+        else
+        {
+            _formModel = new TemplateFormModel { CampaignId = CampaignId };
+        }
+    }
+
+    private async Task LoadTemplateAsync()
+    {
+        if (TemplateId.HasValue)
+        {
+            var templateResult = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
+
+            templateResult.Switch(
+                template => _template = template,
+                notFound => NavigationManager.NavigateTo("not-found", replace: true)
+            );
         }
         else
         {
@@ -156,28 +181,41 @@ else
 
     private Func<AccountProfileResult, bool> Search => x =>
     {
-        return string.IsNullOrWhiteSpace(_search)
-            || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
+        return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };
 
     private async Task SaveAsync()
     {
-        if (_formModel.Id == Guid.Empty)
+        if (IsEditMode)
         {
-            var command = _formModel.Adapt<AddTemplateCommand>();
-            Guid id = await TemplateService.AddTemplateAsync(command);
-            _template = await TemplateService.GetTemplateDetailsAsync(id);
+            var command = _formModel.Adapt<UpdateTemplateCommand>();
+            var result = await TemplateService.UpdateTemplateAsync(command);
+
+            if (result.TryPickT1(out var error, out var success))
+            {
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
+            }
+
+            await LoadTemplateAsync();
             await TemplateChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
+            Snackbar.Add(success.Message, Severity.Success);
         }
         else
         {
-            var command = _formModel.Adapt<UpdateTemplateCommand>();
-            await TemplateService.UpdateTemplateAsync(command);
-            _template = await TemplateService.GetTemplateDetailsAsync(command.Id);
+
+            var command = _formModel.Adapt<AddTemplateCommand>();
+            var result = await TemplateService.AddTemplateAsync(command);
+
+            if (result.TryPickT1(out var error, out Guid id))
+            {
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
+            }
+
             await TemplateChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
+            Snackbar.Add("Data saved successfully.", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
         }
     }
 
@@ -187,14 +225,21 @@ else
             return;
 
         var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>();
-        var result = await dialog.Result;
+        var dialogResult = await dialog.Result;
 
-        if (result is not null && !result.Canceled)
+        if (dialogResult is null || dialogResult.Canceled)
+            return;
+
+        var result = await TemplateService.RemoveTemplateAsync(CampaignId, _template.Id);
+
+        if (result.TryPickT1(out var error, out var success))
         {
-            await TemplateService.RemoveTemplateAsync(CampaignId, _template.Id);
-            Snackbar.Add("Success!", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
+            Snackbar.Add(error.Message, Severity.Error);
+            return;
         }
+
+        Snackbar.Add(success.Message, Severity.Success);
+        NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
     }
 
     private async Task InsertLinkAsync(LinkResult link)
@@ -212,11 +257,11 @@ else
         var dialog = await DialogService.ShowAsync<RecipientSelectionDialog>(null, parameters, options);
         var result = await dialog.Result;
 
-        if (result is not null && !result.Canceled && result.Data is IEnumerable<AccountProfileResult> recipients)
-        {
-            _recipients.AddRange(recipients);
-            _formModel.RecipientIds.AddRange(recipients.Select(x => x.Id));
-        }
+        if (result is null || result.Canceled || result.Data is not IEnumerable<AccountProfileResult> recipients)
+            return;
+
+        _recipients.AddRange(recipients);
+        _formModel.RecipientIds.AddRange(recipients.Select(x => x.Id));
     }
 
     private async Task RemoveRecipientsAsync()
