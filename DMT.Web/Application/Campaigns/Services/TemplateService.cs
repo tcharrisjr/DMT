@@ -38,7 +38,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign {CampaignId} not found during template addition", command.CampaignId);
+            _logger.LogWarning("Campaign {CampaignId} not found during template creation", command.CampaignId);
             return new Error("Campaign not found.");
         }
 
@@ -115,7 +115,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign {CampaignId} not found during template removal", campaignId);
+            _logger.LogWarning("Campaign {CampaignId} not found during template deletion", campaignId);
             return new Error("Campaign not found.");
         }
 

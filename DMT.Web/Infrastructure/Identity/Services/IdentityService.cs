@@ -30,7 +30,7 @@ public sealed class IdentityService(IDbContextFactory<AppDbContext> dbContextFac
             .Include(u => u.Roles)
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Uid == externalClaims.Uid, cancellationToken)
-            ?? throw new SecurityException($"Account with UID {externalClaims.Uid} not found after provisioning.");
+            ?? throw new SecurityException($"Account with UID {externalClaims.Uid} not found after provisioning");
 
         var claimsIdentity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
         claimsIdentity.AddClaim(new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()));

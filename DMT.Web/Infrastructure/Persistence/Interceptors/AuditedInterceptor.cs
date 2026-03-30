@@ -39,7 +39,7 @@ public sealed class AuditedInterceptor(IIdentityContext identityContext) : SaveC
             return;
 
         if (_identityContext.AccountId is null)
-            throw new InvalidOperationException("Authenticated user is required for auditing changes.");
+            throw new InvalidOperationException("Authenticated user is required for auditing changes");
 
         Guid accountId = _identityContext.AccountId.GetValueOrDefault();
 

@@ -14,7 +14,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
     private readonly ILogger<LinkService> _logger = logger;
 
     private readonly string _url = configuration["App:Url"]
-        ?? throw new InvalidOperationException("Application URL is not configured.");
+        ?? throw new InvalidOperationException("Application URL is not configured");
 
     public async Task<OneOf<string, NotFound>> GetLinkUrlAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -37,7 +37,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
 
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign {CampaignId} not found during link addition", command.CampaignId);
+            _logger.LogWarning("Campaign {CampaignId} not found during link creation", command.CampaignId);
             return new Error("Campaign not found.");
         }
 
@@ -78,7 +78,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Failed to update link with ID '{LinkId}'", command.Id);
+            _logger.LogError(ex, "Failed to update link {LinkId}", command.Id);
             return new Error();
         }
     }

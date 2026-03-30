@@ -47,7 +47,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
         if (await db.Campaigns.AnyAsync(p => p.Name == command.Name, cancellationToken))
-            return new Error($"Campaign with name '{command.Name}' already exists.");
+            return new Error($"A campaign named {command.Name} already exists.");
 
         var campaign = command.Adapt<Campaign>();
         db.Campaigns.Add(campaign);
@@ -60,7 +60,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Failed to create campaign {CampaignName}", command.Name);
-            return new Error("An error occurred while creating the campaign.");
+            return new Error();
         }
     }
 
@@ -118,7 +118,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Failed to delete campaign {CampaignId}", id);
-            return new Error("An error occurred while deleting the campaign.");
+            return new Error();
         }
     }
 }

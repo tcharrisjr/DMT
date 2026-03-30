@@ -5,7 +5,7 @@ namespace DMT.Web.Application.Campaigns.Services;
 public sealed class TemplateRenderer(IConfiguration configuration)
 {
     private readonly string _url = configuration["App:Url"]
-        ?? throw new InvalidOperationException("Application URL is not configured.");
+        ?? throw new InvalidOperationException("Application URL is not configured");
 
     public string RenderPreviewHtml(Template template, IEnumerable<Link> links)
     {

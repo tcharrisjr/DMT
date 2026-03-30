@@ -20,15 +20,23 @@ public sealed class TrackClick(IDbContextFactory<AppDbContext> dbContextFactory,
             Timestamp = timestamp,
         };
 
+        await using var db = await _dbContextFactory.CreateDbContextAsync();
+        db.Clicks.Add(click);
+
         try
         {
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.Clicks.Add(click);
             await db.SaveChangesAsync();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error tracking click for account '{AccountId}', link '{LinkId}', template '{TemplateId}'", accountId, linkId, templateId);
+            if (templateId is null)
+            {
+                _logger.LogError(ex, "Error tracking click for account {AccountId}, link {LinkId}", accountId, linkId);
+            }
+            else
+            {
+                _logger.LogError(ex, "Error tracking click for account {AccountId}, link {LinkId}, template {TemplateId}", accountId, linkId, templateId);
+            }
         }
     }
 }

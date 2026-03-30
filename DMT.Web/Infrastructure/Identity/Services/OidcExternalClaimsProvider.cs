@@ -10,7 +10,7 @@ public sealed class OidcExternalClaimsProvider : IExternalClaimsProvider
     {
         string RequiredClaim(string claimType)
             => claimsPrincipal.FindFirstValue(claimType)
-            ?? throw new SecurityException($"Required claim '{claimType}' is missing from the principal.");
+            ?? throw new SecurityException($"Required claim {claimType} is missing from the principal");
 
         string? OptionalClaim(string claimType)
         {

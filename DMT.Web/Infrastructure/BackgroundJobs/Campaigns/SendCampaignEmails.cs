@@ -23,7 +23,7 @@ public sealed class SendCampaignEmails(IDbContextFactory<AppDbContext> dbContext
             .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == campaignId)
-            ?? throw new KeyNotFoundException($"Campaign '{campaignId}' not found.");
+            ?? throw new KeyNotFoundException($"Campaign {campaignId} not found");
 
         using var throttle = new SemaphoreSlim(MaxConcurrentEmails);
 
