@@ -135,7 +135,12 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        _campaign = await CampaignService.GetCampaignDetailsAsync(CampaignId);
+        var result = await CampaignService.GetCampaignDetailsAsync(CampaignId);
+
+        result.Switch(
+            campaign => _campaign = campaign,
+            notFound => NavigationManager.NavigateTo("not-found", replace: true)
+        );
 
         if (TemplateId.HasValue)
         {

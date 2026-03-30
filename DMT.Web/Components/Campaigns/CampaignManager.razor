@@ -94,29 +94,55 @@ else
     {
         if (CampaignId.HasValue)
         {
-            _campaign = await CampaignService.GetCampaignDetailsAsync(CampaignId.Value);
+            await LoadCampaignAsync();
             _campaign.Adapt(_formModel);
+        }
+    }
+
+    private async Task LoadCampaignAsync()
+    {
+        if (CampaignId.HasValue)
+        {
+            var result = await CampaignService.GetCampaignDetailsAsync(CampaignId.Value);
+
+            result.Switch(
+                campaign => _campaign = campaign,
+                notFound => NavigationManager.NavigateTo("not-found", replace: true)
+            );
         }
     }
 
     private async Task SaveAsync()
     {
-        if (_formModel.Id == Guid.Empty)
+        if (IsEditMode)
         {
-            var command = _formModel.Adapt<CreateCampaignCommand>();
-            Guid id = await CampaignService.CreateCampaignAsync(command);
+            var command = _formModel.Adapt<UpdateCampaignCommand>();
+            var result = await CampaignService.UpdateCampaignAsync(command);
+
+            if (result.TryPickT1(out var error, out var success))
+            {
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
+            }
+
+            await LoadCampaignAsync();
             await CampaignChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{id}", replace: true);
+            Snackbar.Add(success.Message, Severity.Success);
         }
         else
         {
-            var command = _formModel.Adapt<UpdateCampaignCommand>();
-            await CampaignService.UpdateCampaignAsync(command);
-            _campaign = await CampaignService.GetCampaignDetailsAsync(command.Id);
+            var command = _formModel.Adapt<CreateCampaignCommand>();
+            var result = await CampaignService.CreateCampaignAsync(command);
+
+            if (result.TryPickT1(out var error, out Guid id))
+            {
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
+            }
+
             await CampaignChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{command.Id}");
+            Snackbar.Add("Data saved successfully.", Severity.Success);
+            NavigationManager.NavigateTo($"campaigns/{id}", replace: true);
         }
     }
 
@@ -125,25 +151,22 @@ else
         if (_campaign is null)
             return;
 
-        await CampaignService.DeleteCampaignAsync(_campaign.Id);
+        var result = await CampaignService.DeleteCampaignAsync(_campaign.Id);
+
+        if (result.TryPickT1(out var error, out var success))
+        {
+            Snackbar.Add(error.Message, Severity.Error);
+            return;
+        }
+
         await CampaignChanged.InvokeAsync();
-        Snackbar.Add("Success!", Severity.Success);
-        NavigationManager.NavigateTo("campaigns");
+        Snackbar.Add(success.Message, Severity.Success);
+        NavigationManager.NavigateTo("campaigns", replace: true);
     }
 
     private async Task OnLinksChangedAsync()
-    {
-        if (_campaign is null)
-            return;
-
-        _campaign = await CampaignService.GetCampaignDetailsAsync(_campaign.Id);
-    }
+        => await LoadCampaignAsync();
 
     private async Task OnTemplatesChangedAsync()
-    {
-        if (_campaign is null)
-            return;
-
-        _campaign = await CampaignService.GetCampaignDetailsAsync(_campaign.Id);
-    }
+        => await LoadCampaignAsync();
 }
