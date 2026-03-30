@@ -7,5 +7,6 @@ public sealed class UpdateTemplateCommand
     public required string Description { get; init; }
     public required string Subject { get; init; }
     public required string Body { get; init; }
+    public required Guid CampaignId { get; init; }
     public IReadOnlyList<Guid> RecipientIds { get; init; } = [];
 }

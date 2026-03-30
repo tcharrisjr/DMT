@@ -9,6 +9,7 @@ public sealed class TemplateDetailsResult
     public required string Description { get; init; }
     public required string Subject { get; init; }
     public required string Body { get; init; }
+    public required Guid CampaignId { get; init; }
 
     public required DateTime CreatedOn { get; init; }
     public required AccountProfileResult CreatedBy { get; init; }
