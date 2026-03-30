@@ -21,15 +21,11 @@
     protected override async Task OnInitializedAsync()
     {
         TelemetryTracker.TrackClick(CampaignId, LinkId, DateTime.UtcNow, TemplateId);
-        string? url = await LinkService.GetLinkUrlAsync(LinkId);
+        var result = await LinkService.GetLinkUrlAsync(LinkId);
 
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-            NavigationManager.NavigateTo(url, forceLoad: true);
-        }
-        else
-        {
-            NavigationManager.NavigateTo("/", forceLoad: true);
-        }
+        result.Switch(
+            url => NavigationManager.NavigateTo(url, forceLoad: true),
+            notFound => NavigationManager.NavigateTo("/", forceLoad: true)
+        );
     }
 }

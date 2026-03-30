@@ -107,22 +107,39 @@
     {
         _visible = false;
         _loading = true;
+        string? successMessage;
 
         try
         {
             if (_formModel.Id == Guid.Empty)
             {
                 var command = _formModel.Adapt<AddLinkCommand>();
-                await LinkService.AddLinkAsync(command);
+                var result = await LinkService.AddLinkAsync(command);
+
+                if (result.TryPickT1(out var error, out var success))
+                {
+                    Snackbar.Add(error.Message, Severity.Error);
+                    return;
+                }
+
+                successMessage = success.Message;
             }
             else
             {
                 var command = _formModel.Adapt<UpdateLinkCommand>();
-                await LinkService.UpdateLinkAsync(command);
+                var result = await LinkService.UpdateLinkAsync(command);
+
+                if (result.TryPickT1(out var error, out var success))
+                {
+                    Snackbar.Add(error.Message, Severity.Error);
+                    return;
+                }
+
+                successMessage = success.Message;
             }
 
             await LinksChanged.InvokeAsync();
-            Snackbar.Add("Success!", Severity.Success);
+            Snackbar.Add(successMessage, Severity.Success);
         }
         finally
         {
@@ -133,23 +150,30 @@
     private async Task DeleteAsync(LinkResult link)
     {
         var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>();
-        var result = await dialog.Result;
+        var dialogResult = await dialog.Result;
 
-        if (result is not null && !result.Canceled)
+        if (dialogResult is null || !dialogResult.Canceled)
+            return;
+
+        _loading = true;
+        StateHasChanged();
+
+        try
         {
-            _loading = true;
-            StateHasChanged();
+            var result = await LinkService.RemoveLinkAsync(CampaignId, link.Id);
 
-            try
+            if (result.TryPickT1(out var error, out var success))
             {
-                await LinkService.RemoveLinkAsync(CampaignId, link.Id);
-                await LinksChanged.InvokeAsync();
-                Snackbar.Add("Success!", Severity.Success);
+                Snackbar.Add(error.Message, Severity.Error);
+                return;
             }
-            finally
-            {
-                _loading = false;
-            }
+
+            await LinksChanged.InvokeAsync();
+            Snackbar.Add(success.Message, Severity.Success);
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 }
