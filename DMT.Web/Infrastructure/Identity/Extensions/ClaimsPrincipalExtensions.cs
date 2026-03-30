@@ -9,12 +9,12 @@ public static class ClaimsPrincipalExtensions
         string? value = claimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new InvalidOperationException($"Required claim {ClaimTypes.NameIdentifier} is missing from principal");
 
-        if (!Guid.TryParse(value, out Guid id))
+        if (!Guid.TryParse(value, out var id))
             throw new InvalidOperationException($"Invalid GUID {value} for claim {ClaimTypes.NameIdentifier}");
 
         return id;
     }
 
     public static IReadOnlyList<string> GetRoles(this ClaimsPrincipal claimsPrincipal)
-    => [.. claimsPrincipal.FindAll(ClaimTypes.Role).Select(c => c.Value)];
+        => [.. claimsPrincipal.FindAll(ClaimTypes.Role).Select(c => c.Value)];
 }

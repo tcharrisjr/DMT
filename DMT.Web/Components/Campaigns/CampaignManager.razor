@@ -134,7 +134,7 @@ else
             var command = _formModel.Adapt<CreateCampaignCommand>();
             var result = await CampaignService.CreateCampaignAsync(command);
 
-            if (result.TryPickT1(out var error, out Guid id))
+            if (result.TryPickT1(out var error, out var id))
             {
                 Snackbar.Add(error.Message, Severity.Error);
                 return;
