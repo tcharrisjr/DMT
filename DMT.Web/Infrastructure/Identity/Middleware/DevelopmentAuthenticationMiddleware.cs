@@ -14,7 +14,7 @@ public sealed class DevelopmentAuthenticationMiddleware(RequestDelegate next)
         if (httpContext.User.Identity?.IsAuthenticated != true)
         {
             var identityService = httpContext.RequestServices.GetRequiredService<IdentityService>();
-            var principal = await identityService.AuthenticateAsync(new ClaimsPrincipal(), httpContext, httpContext.RequestAborted);
+            var principal = await identityService.AuthenticateAsync(new ClaimsPrincipal(), httpContext.RequestAborted);
             await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
             httpContext.User = principal;
         }

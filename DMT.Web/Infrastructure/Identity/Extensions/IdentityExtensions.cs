@@ -63,7 +63,7 @@ public static class IdentityExtensions
                         if (context.Principal is not null)
                         {
                             var identityService = context.HttpContext.RequestServices.GetRequiredService<IdentityService>();
-                            context.Principal = await identityService.AuthenticateAsync(context.Principal, context.HttpContext, context.HttpContext.RequestAborted);
+                            context.Principal = await identityService.AuthenticateAsync(context.Principal, context.HttpContext.RequestAborted);
                         }
                     };
                 });

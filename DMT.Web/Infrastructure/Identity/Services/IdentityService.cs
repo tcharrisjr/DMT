@@ -9,20 +9,20 @@ using System.Security.Claims;
 
 namespace DMT.Web.Infrastructure.Identity.Services;
 
-public sealed class IdentityService(IDbContextFactory<AppDbContext> dbContextFactory, AccountService accountService, IExternalClaimsProvider externalClaimsProvider)
+public sealed class IdentityService(IDbContextFactory<AppDbContext> dbContextFactory, IExternalClaimsProvider externalClaimsProvider, AccountService accountService)
 {
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
-    private readonly AccountService _accountService = accountService;
     private readonly IExternalClaimsProvider _externalClaimsProvider = externalClaimsProvider;
+    private readonly AccountService _accountService = accountService;
 
-    public async Task<ClaimsPrincipal> AuthenticateAsync(ClaimsPrincipal claimsPrincipal, HttpContext httpContext, CancellationToken cancellationToken = default)
+    public async Task<ClaimsPrincipal> AuthenticateAsync(ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken = default)
     {
         var externalClaims = _externalClaimsProvider.GetClaims(claimsPrincipal);
         var command = externalClaims.Adapt<ProvisionAccountCommand>();
         var result = await _accountService.ProvisionAccountAsync(command, cancellationToken);
 
-        if (result.TryPickT1(out var error, out _))
-            throw new SecurityException(error.Message);
+        if (result.IsT1)
+            throw new SecurityException($"Failed to provision account {externalClaims.Uid}");
 
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
