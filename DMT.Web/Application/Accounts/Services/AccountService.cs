@@ -1,12 +1,12 @@
 ﻿using DMT.Web.Application.Accounts.Commands;
 using DMT.Web.Application.Accounts.Results;
-using DMT.Web.Application.Common.Results;
 using DMT.Web.Application.Roles.Results;
 using DMT.Web.Domain.Accounts;
 using DMT.Web.Infrastructure.Persistence;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
+using OneOf.Types;
 
 namespace DMT.Web.Application.Accounts.Services;
 
@@ -49,8 +49,8 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
 
         if (account is null)
         {
-            _logger.LogWarning("Account {AccountId} not found", id);
-            return new NotFound("Account not found.");
+            _logger.LogWarning("Account {Id} not found", id);
+            return new NotFound();
         }
 
         return new AccountDetailsResult
@@ -70,8 +70,8 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
 
         if (account is null)
         {
-            _logger.LogWarning("Account {AccountId} not found", id);
-            return new NotFound("Account not found.");
+            _logger.LogWarning("Account {Id} not found", id);
+            return new NotFound();
         }
 
         return account;
@@ -110,15 +110,15 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
         }
     }
 
-    public async Task<OneOf<Success, Error>> ActivateAccountAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> ActivateAccountAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
         if (account is null)
         {
-            _logger.LogError("Account {AccountId} not found during activation", id);
-            return new Error("Account not found.");
+            _logger.LogWarning("Account {Id} not found during activation", id);
+            return new NotFound();
         }
 
         account.Activate();
@@ -130,12 +130,12 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Failed to activate account {AccountId}", id);
+            _logger.LogError(ex, "Failed to activate account {Id}", id);
             return new Error();
         }
     }
 
-    public async Task<OneOf<Success, Error>> DeactivateAccountAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> DeactivateAccountAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -145,8 +145,8 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
 
         if (account is null)
         {
-            _logger.LogError("Account {AccountId} not found during deactivation", id);
-            return new Error("Account not found.");
+            _logger.LogWarning("Account {Id} not found during deactivation", id);
+            return new NotFound();
         }
 
         account.Deactivate();
@@ -158,7 +158,7 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Failed to deactivate account {AccountId}", id);
+            _logger.LogError(ex, "Failed to deactivate account {Id}", id);
             return new Error();
         }
     }

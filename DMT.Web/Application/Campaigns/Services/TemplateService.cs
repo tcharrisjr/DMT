@@ -1,11 +1,11 @@
 ﻿using DMT.Web.Application.Campaigns.Commands;
 using DMT.Web.Application.Campaigns.Results;
-using DMT.Web.Application.Common.Results;
 using DMT.Web.Domain.Campaigns;
 using DMT.Web.Infrastructure.Persistence;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
+using OneOf.Types;
 
 namespace DMT.Web.Application.Campaigns.Services;
 
@@ -23,12 +23,15 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
         if (template is null)
-            return new NotFound("Template not found.");
+        {
+            _logger.LogWarning("Template {Id} not found", id);
+            return new NotFound();
+        }
 
         return template;
     }
 
-    public async Task<OneOf<Guid, Error>> AddTemplateAsync(AddTemplateCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Guid, NotFound, Error>> AddTemplateAsync(AddTemplateCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -39,7 +42,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         if (campaign is null)
         {
             _logger.LogWarning("Campaign {CampaignId} not found during template creation", command.CampaignId);
-            return new Error("Campaign not found.");
+            return new NotFound();
         }
 
         var recipients = await db.Accounts
@@ -62,7 +65,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         }
     }
 
-    public async Task<OneOf<Success, Error>> UpdateTemplateAsync(UpdateTemplateCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> UpdateTemplateAsync(UpdateTemplateCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -72,8 +75,8 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (template is null)
         {
-            _logger.LogWarning("Template {TemplateId} not found during update", command.Id);
-            return new Error("Template not found.");
+            _logger.LogWarning("Template {Id} not found during update", command.Id);
+            return new NotFound();
         }
 
         var recipients = await db.Accounts
@@ -100,12 +103,12 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Failed to update template {TemplateId}", command.Id);
+            _logger.LogError(ex, "Failed to update template {Id}", command.Id);
             return new Error();
         }
     }
 
-    public async Task<OneOf<Success, Error>> RemoveTemplateAsync(Guid campaignId, Guid templateId, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> RemoveTemplateAsync(Guid campaignId, Guid templateId, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -116,7 +119,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         if (campaign is null)
         {
             _logger.LogWarning("Campaign {CampaignId} not found during template deletion", campaignId);
-            return new Error("Campaign not found.");
+            return new NotFound();
         }
 
         var template = campaign.Templates.FirstOrDefault(t => t.Id == templateId);
@@ -124,7 +127,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         if (template is null)
         {
             _logger.LogWarning("Template {TemplateId} not found during removal", templateId);
-            return new Error("Template not found.");
+            return new NotFound();
         }
 
         campaign.RemoveTemplate(template);

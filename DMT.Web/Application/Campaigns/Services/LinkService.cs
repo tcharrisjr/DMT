@@ -1,10 +1,10 @@
 ﻿using DMT.Web.Application.Campaigns.Commands;
-using DMT.Web.Application.Common.Results;
 using DMT.Web.Domain.Campaigns;
 using DMT.Web.Infrastructure.Persistence;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
+using OneOf.Types;
 
 namespace DMT.Web.Application.Campaigns.Services;
 
@@ -22,12 +22,15 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         var link = await db.Links.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 
         if (link is null)
-            return new NotFound("Link not found.");
+        {
+            _logger.LogWarning("Link {LinkId} not found", id);
+            return new NotFound();
+        }
 
         return link.Url;
     }
 
-    public async Task<OneOf<Success, Error>> AddLinkAsync(AddLinkCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> AddLinkAsync(AddLinkCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -38,7 +41,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         if (campaign is null)
         {
             _logger.LogWarning("Campaign {CampaignId} not found during link creation", command.CampaignId);
-            return new Error("Campaign not found.");
+            return new NotFound();
         }
 
         var link = command.Adapt<Link>();
@@ -57,15 +60,15 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         }
     }
 
-    public async Task<OneOf<Success, Error>> UpdateLinkAsync(UpdateLinkCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> UpdateLinkAsync(UpdateLinkCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var link = await db.Links.FirstOrDefaultAsync(l => l.Id == command.Id, cancellationToken);
 
         if (link is null)
         {
-            _logger.LogWarning("Link {LinkId} not found during update", command.Id);
-            return new Error("Link not found.");
+            _logger.LogWarning("Link {Id} not found during update", command.Id);
+            return new NotFound();
         }
 
         command.Adapt(link);
@@ -78,12 +81,12 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Failed to update link {LinkId}", command.Id);
+            _logger.LogError(ex, "Failed to update link {Id}", command.Id);
             return new Error();
         }
     }
 
-    public async Task<OneOf<Success, Error>> RemoveLinkAsync(Guid campaignId, Guid linkId, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> RemoveLinkAsync(Guid campaignId, Guid linkId, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -94,7 +97,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         if (campaign is null)
         {
             _logger.LogWarning("Campaign {CampaignId} not found during link deletion", campaignId);
-            return new Error("Campaign not found.");
+            return new NotFound();
         }
 
         var link = campaign.Links.FirstOrDefault(l => l.Id == linkId);
@@ -102,7 +105,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         if (link is null)
         {
             _logger.LogWarning("Link {LinkId} not found during deletion", linkId);
-            return new Error("Link not found.");
+            return new NotFound();
         }
 
         campaign.RemoveLink(link);
