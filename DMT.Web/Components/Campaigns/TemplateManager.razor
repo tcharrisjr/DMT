@@ -184,38 +184,63 @@ else
         return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };
 
+    private async Task CreateAsync()
+    {
+        var command = _formModel.Adapt<AddTemplateCommand>();
+        var result = await TemplateService.AddTemplateAsync(command);
+
+        await result.Match(
+            async id =>
+            {
+                await TemplateChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+                NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Campaign not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
+    }
+
+    private async Task UpdateAsync()
+    {
+        var command = _formModel.Adapt<UpdateTemplateCommand>();
+        var result = await TemplateService.UpdateTemplateAsync(command);
+
+        await result.Match(
+            async success =>
+            {
+                await LoadTemplateAsync();
+                await TemplateChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Template not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
+    }
+
     private async Task SaveAsync()
     {
-        if (IsEditMode)
+        if (_formModel.Id == Guid.Empty)
         {
-            var command = _formModel.Adapt<UpdateTemplateCommand>();
-            var result = await TemplateService.UpdateTemplateAsync(command);
-
-            if (result.TryPickT1(out var error, out var success))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await LoadTemplateAsync();
-            await TemplateChanged.InvokeAsync();
-            Snackbar.Add(success.Message, Severity.Success);
+            await CreateAsync();
         }
         else
         {
-
-            var command = _formModel.Adapt<AddTemplateCommand>();
-            var result = await TemplateService.AddTemplateAsync(command);
-
-            if (result.TryPickT1(out var error, out var id))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await TemplateChanged.InvokeAsync();
-            Snackbar.Add("Data saved successfully.", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
+            await UpdateAsync();
         }
     }
 
@@ -232,14 +257,23 @@ else
 
         var result = await TemplateService.RemoveTemplateAsync(CampaignId, _template.Id);
 
-        if (result.TryPickT1(out var error, out var success))
-        {
-            Snackbar.Add(error.Message, Severity.Error);
-            return;
-        }
-
-        Snackbar.Add(success.Message, Severity.Success);
-        NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
+        await result.Match(
+            async success =>
+            {
+                await TemplateChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+                NavigationManager.NavigateTo($"campaigns/{CampaignId}", replace: true);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Template not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
     }
 
     private async Task InsertLinkAsync(LinkResult link)

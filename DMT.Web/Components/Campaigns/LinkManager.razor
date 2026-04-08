@@ -103,43 +103,61 @@
     private void Cancel()
         => _visible = false;
 
+    private async Task<bool> CreateAsync()
+    {
+        var command = _formModel.Adapt<AddLinkCommand>();
+        var result = await LinkService.AddLinkAsync(command);
+
+        return result.Match(
+            success => true,
+            notFound =>
+            {
+                Snackbar.Add("Campaign not found.", Severity.Error);
+                return false;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return false;
+            }
+        );
+    }
+    private async Task<bool> UpdateAsync()
+    {
+        var command = _formModel.Adapt<UpdateLinkCommand>();
+        var result = await LinkService.UpdateLinkAsync(command);
+
+        return result.Match(
+            success => true,
+            notFound =>
+            {
+                Snackbar.Add("Link not found.", Severity.Error);
+                return false;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return false;
+            }
+        );
+    }
+
     public async Task SaveAsync()
     {
         _visible = false;
         _loading = true;
-        string? successMessage;
 
         try
         {
-            if (_formModel.Id == Guid.Empty)
-            {
-                var command = _formModel.Adapt<AddLinkCommand>();
-                var result = await LinkService.AddLinkAsync(command);
+            bool succeeded = _formModel.Id == Guid.Empty
+                ? await CreateAsync()
+                : await UpdateAsync();
 
-                if (result.TryPickT1(out var error, out var success))
-                {
-                    Snackbar.Add(error.Message, Severity.Error);
-                    return;
-                }
-
-                successMessage = success.Message;
-            }
-            else
-            {
-                var command = _formModel.Adapt<UpdateLinkCommand>();
-                var result = await LinkService.UpdateLinkAsync(command);
-
-                if (result.TryPickT1(out var error, out var success))
-                {
-                    Snackbar.Add(error.Message, Severity.Error);
-                    return;
-                }
-
-                successMessage = success.Message;
-            }
+            if (!succeeded)
+                return;
 
             await LinksChanged.InvokeAsync();
-            Snackbar.Add(successMessage, Severity.Success);
+            Snackbar.Add("Data saved successfully.", Severity.Success);
         }
         finally
         {
@@ -162,14 +180,23 @@
         {
             var result = await LinkService.RemoveLinkAsync(CampaignId, link.Id);
 
-            if (result.TryPickT1(out var error, out var success))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await LinksChanged.InvokeAsync();
-            Snackbar.Add(success.Message, Severity.Success);
+            await result.Match(
+                 async success =>
+                 {
+                     await LinksChanged.InvokeAsync();
+                     Snackbar.Add("Data saved successfully.", Severity.Success);
+                 },
+                 notFound =>
+                 {
+                     Snackbar.Add("Link not found.", Severity.Error);
+                     return Task.CompletedTask;
+                 },
+                 error =>
+                 {
+                     Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                     return Task.CompletedTask;
+                 }
+             );
         }
         finally
         {

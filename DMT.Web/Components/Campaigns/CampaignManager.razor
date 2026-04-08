@@ -112,37 +112,69 @@ else
         }
     }
 
+    private async Task CreateAsync()
+    {
+        var command = _formModel.Adapt<CreateCampaignCommand>();
+        var result = await CampaignService.CreateCampaignAsync(command);
+
+        await result.Match(
+            async id =>
+            {
+                await CampaignChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+                NavigationManager.NavigateTo($"campaigns/{id}", replace: true);
+            },
+            conflict =>
+            {
+                Snackbar.Add("A campaign with the same name already exists.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            }
+        );
+    }
+
+    private async Task UpdateAsync()
+    {
+        var command = _formModel.Adapt<UpdateCampaignCommand>();
+        var result = await CampaignService.UpdateCampaignAsync(command);
+
+        await result.Match(
+            async success =>
+            {
+                await LoadCampaignAsync();
+                await CampaignChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Campaign not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            conflict =>
+            {
+                Snackbar.Add("A campaign with the same name already exists.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
+    }
+
     private async Task SaveAsync()
     {
-        if (IsEditMode)
+        if (_formModel.Id == Guid.Empty)
         {
-            var command = _formModel.Adapt<UpdateCampaignCommand>();
-            var result = await CampaignService.UpdateCampaignAsync(command);
-
-            if (result.TryPickT1(out var error, out var success))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await LoadCampaignAsync();
-            await CampaignChanged.InvokeAsync();
-            Snackbar.Add(success.Message, Severity.Success);
+            await CreateAsync();
         }
         else
         {
-            var command = _formModel.Adapt<CreateCampaignCommand>();
-            var result = await CampaignService.CreateCampaignAsync(command);
-
-            if (result.TryPickT1(out var error, out var id))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await CampaignChanged.InvokeAsync();
-            Snackbar.Add("Data saved successfully.", Severity.Success);
-            NavigationManager.NavigateTo($"campaigns/{id}", replace: true);
+            await UpdateAsync();
         }
     }
 
@@ -153,15 +185,23 @@ else
 
         var result = await CampaignService.DeleteCampaignAsync(_campaign.Id);
 
-        if (result.TryPickT1(out var error, out var success))
-        {
-            Snackbar.Add(error.Message, Severity.Error);
-            return;
-        }
-
-        await CampaignChanged.InvokeAsync();
-        Snackbar.Add(success.Message, Severity.Success);
-        NavigationManager.NavigateTo("campaigns", replace: true);
+        await result.Match(
+            async success =>
+            {
+                await CampaignChanged.InvokeAsync();
+                Snackbar.Add("Data deleted successfully.", Severity.Success);
+                NavigationManager.NavigateTo("campaigns", replace: true);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Campaign not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
     }
 
     private async Task OnLinksChangedAsync()

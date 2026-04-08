@@ -67,7 +67,7 @@
 
         result.Switch(
             account => AccountRoles = account.Roles,
-            notFound => Snackbar.Add(notFound.Message, Severity.Error)
+            notFound => Snackbar.Add("Account not found.", Severity.Error)
         );
     }
 
@@ -95,15 +95,18 @@
             var command = new GrantRolesCommand(AccountId, roleIds);
             var result = await RoleService.GrantRolesAsync(command);
 
-            if (result.TryPickT1(out var error, out var success))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await RefreshAsync();
-            await AccountRolesChanged.InvokeAsync(AccountRoles);
-            Snackbar.Add(success.Message, Severity.Success);
+            await result.Match(
+                async success =>
+                {
+                    await RefreshAsync();
+                    await AccountRolesChanged.InvokeAsync(AccountRoles);
+                    Snackbar.Add("Data saved successfully.", Severity.Success);
+                },
+                error =>
+                {
+                    Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                    return Task.CompletedTask;
+                });
         }
         finally
         {
@@ -120,15 +123,18 @@
             var command = new RevokeRolesCommand(AccountId, _selectedRoles.Select(x => x.Id));
             var result = await RoleService.RevokeRolesAsync(command);
 
-            if (result.TryPickT1(out var error, out var success))
-            {
-                Snackbar.Add(error.Message, Severity.Error);
-                return;
-            }
-
-            await RefreshAsync();
-            await AccountRolesChanged.InvokeAsync(AccountRoles);
-            Snackbar.Add(success.Message, Severity.Success);
+            await result.Match(
+                async success =>
+                {
+                    await RefreshAsync();
+                    await AccountRolesChanged.InvokeAsync(AccountRoles);
+                    Snackbar.Add("Data saved successfully.", Severity.Success);
+                },
+                error =>
+                {
+                    Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                    return Task.CompletedTask;
+                });
         }
         finally
         {

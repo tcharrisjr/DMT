@@ -155,15 +155,23 @@ else
     {
         var result = await AccountService.ActivateAccountAsync(AccountId);
 
-        if (result.TryPickT1(out var error, out var success))
-        {
-            Snackbar.Add(error.Message, Severity.Error);
-            return;
-        }
-
-        await LoadAccountAsync();
-        await AccountChanged.InvokeAsync();
-        Snackbar.Add(success.Message, Severity.Success);
+        await result.Match(
+            async success =>
+            {
+                await LoadAccountAsync();
+                await AccountChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Account not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
     }
 
     private async Task DeactivateAsync()
@@ -174,16 +182,24 @@ else
         if (dialogResult is null || dialogResult.Canceled)
             return;
 
-        var deactivateResult = await AccountService.DeactivateAccountAsync(AccountId);
+        var result = await AccountService.DeactivateAccountAsync(AccountId);
 
-        if (deactivateResult.TryPickT1(out var error, out var success))
-        {
-            Snackbar.Add(error.Message, Severity.Error);
-            return;
-        }
-
-        await LoadAccountAsync();
-        await AccountChanged.InvokeAsync();
-        Snackbar.Add(success.Message, Severity.Success);
+        await result.Match(
+            async success =>
+            {
+                await LoadAccountAsync();
+                await AccountChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+            },
+            notFound =>
+            {
+                Snackbar.Add("Account not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
     }
 }

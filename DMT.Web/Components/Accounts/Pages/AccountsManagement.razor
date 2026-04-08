@@ -87,8 +87,7 @@ else
 
     private Func<AccountProfileResult, bool> Search => x =>
     {
-        return string.IsNullOrWhiteSpace(_search)
-            || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
+        return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };
 
     private async Task OnAccountChangedAsync()
