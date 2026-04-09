@@ -7,5 +7,4 @@ public sealed class UpdateCampaignCommand
     public required string Audience { get; init; }
     public required string Type { get; init; }
     public required string Description { get; init; }
-    public required bool IsActive { get; init; }
 }

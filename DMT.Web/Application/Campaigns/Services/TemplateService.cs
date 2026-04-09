@@ -76,6 +76,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         var campaign = await db.Campaigns
             .Include(c => c.Templates)
                 .ThenInclude(t => t.Recipients)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == command.CampaignId, cancellationToken);
 
         if (campaign is null)

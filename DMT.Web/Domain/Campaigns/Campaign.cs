@@ -13,7 +13,7 @@ public sealed class Campaign : IAudited
     public required string Description { get; set; }
     public required string Audience { get; set; }
     public required string Type { get; set; }
-    public bool IsActive { get; set; }
+    public bool IsActive { get; private set; }
 
     public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
     public Guid CreatedById { get; set; }
@@ -25,6 +25,18 @@ public sealed class Campaign : IAudited
 
     public IReadOnlyCollection<Link> Links => _links.AsReadOnly();
     public IReadOnlyCollection<Template> Templates => _templates.AsReadOnly();
+
+    public void Activate()
+    {
+        IsActive = true;
+        ModifiedOn = DateTime.UtcNow;
+    }
+
+    public void Deactivate()
+    {
+        IsActive = false;
+        ModifiedOn = DateTime.UtcNow;
+    }
 
     public void AddLink(Link link)
     {

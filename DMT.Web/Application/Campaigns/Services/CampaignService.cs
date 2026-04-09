@@ -10,9 +10,10 @@ using OneOf.Types;
 
 namespace DMT.Web.Application.Campaigns.Services;
 
-public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFactory, ILogger<CampaignService> logger)
+public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFactory, ICampaignDispatcher campaignDispatcher, ILogger<CampaignService> logger)
 {
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
+    private readonly ICampaignDispatcher _campaignDispatcher = campaignDispatcher;
     private readonly ILogger<CampaignService> _logger = logger;
 
     public async Task<IReadOnlyList<CampaignSummaryResult>> GetCampaignsAsync(CancellationToken cancellationToken = default)
@@ -91,9 +92,6 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             _logger.LogError(ex, "Failed to update campaign {Id}", command.Id);
             return new Error();
         }
-
-        // TODO: refactor background task
-        //_backgroundJobClient.Enqueue<CampaignJobs>(job => job.ExecuteCampaignAsync(id));
     }
 
     public async Task<OneOf<Success, NotFound, Error>> DeleteCampaignAsync(Guid id, CancellationToken cancellationToken = default)
@@ -129,6 +127,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             .Include(c => c.Links)
             .Include(c => c.Templates)
                 .ThenInclude(t => t.Recipients)
+            .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
@@ -143,8 +142,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             Name = $"{campaign.Name} - Copy",
             Description = campaign.Description,
             Audience = campaign.Audience,
-            Type = campaign.Type,
-            IsActive = false
+            Type = campaign.Type
         };
 
         foreach (var link in campaign.Links)
@@ -183,6 +181,40 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Failed to copy campaign {Id}", id);
+            return new Error();
+        }
+    }
+
+    public async Task<OneOf<Success, Error>> ExecuteCampaignAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var campaign = await db.Campaigns
+            .Include(c => c.Templates)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+        if (campaign is null)
+        {
+            _logger.LogError("Campaign {Id} not found during execution", id);
+            return new Error();
+        }
+
+        campaign.Activate();
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+
+            if (campaign.Templates.Count > 0)
+            {
+                _campaignDispatcher.Dispatch(id);
+            }
+
+            return new Success();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Failed to execute campaign {Id}", id);
             return new Error();
         }
     }
