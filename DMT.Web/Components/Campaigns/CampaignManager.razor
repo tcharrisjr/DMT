@@ -36,6 +36,7 @@ else
                         <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Lines="3" Required="true" Variant="Variant.Outlined" />
                         <MudStack Row="true">
                             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="CopyAsync">Copy</MudButton>
                             <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">Delete</MudButton>
                         </MudStack>
                     </MudStack>
@@ -196,6 +197,27 @@ else
             {
                 Snackbar.Add("Campaign not found.", Severity.Error);
                 return Task.CompletedTask;
+            },
+            error =>
+            {
+                Snackbar.Add("An unexpected error has occurred.", Severity.Error);
+                return Task.CompletedTask;
+            });
+    }
+
+    private async Task CopyAsync()
+    {
+        if (_campaign is null)
+            return;
+
+        var result = await CampaignService.CopyCampaignAsync(_campaign.Id);
+
+        await result.Match(
+            async id =>
+            {
+                await CampaignChanged.InvokeAsync();
+                Snackbar.Add("Data saved successfully.", Severity.Success);
+                NavigationManager.NavigateTo($"campaigns/{id}");
             },
             error =>
             {

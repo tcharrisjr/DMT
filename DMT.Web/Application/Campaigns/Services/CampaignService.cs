@@ -120,4 +120,70 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             return new Error();
         }
     }
+
+    public async Task<OneOf<Guid, Error>> CopyCampaignAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var campaign = await db.Campaigns
+            .Include(c => c.Links)
+            .Include(c => c.Templates)
+                .ThenInclude(t => t.Recipients)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+        if (campaign is null)
+        {
+            _logger.LogError("Campaign {Id} not found during copy", id);
+            return new Error();
+        }
+
+        var newCampaign = new Campaign
+        {
+            Name = $"{campaign.Name} - Copy",
+            Description = campaign.Description,
+            Audience = campaign.Audience,
+            Type = campaign.Type,
+            IsActive = false
+        };
+
+        foreach (var link in campaign.Links)
+        {
+            newCampaign.AddLink(new Link
+            {
+                Name = link.Name,
+                Url = link.Url,
+                TrackingUrl = link.TrackingUrl,
+                CampaignId = newCampaign.Id,
+            });
+        }
+
+        foreach (var template in campaign.Templates)
+        {
+            var newTemplate = new Template
+            {
+                Name = template.Name,
+                Description = template.Description,
+                Subject = template.Subject,
+                Body = template.Body,
+                CampaignId = newCampaign.Id
+            };
+
+            newTemplate.AddRecipients(template.Recipients);
+            newCampaign.AddTemplate(newTemplate);
+        }
+
+        db.Campaigns.Add(newCampaign);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return newCampaign.Id;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Failed to copy campaign {Id}", id);
+            return new Error();
+        }
+    }
 }
