@@ -25,7 +25,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<OneOf<CampaignDetailsResult, NotFound>> GetCampaignDetailsAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OneOf<CampaignDetailsResult, NotFound>> GetCampaignAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -68,10 +68,6 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
     public async Task<OneOf<Success, NotFound, Conflict, Error>> UpdateCampaignAsync(UpdateCampaignCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        if (await db.Campaigns.AnyAsync(p => p.Name == command.Name && p.Id != command.Id, cancellationToken))
-            return new Conflict();
-
         var campaign = await db.Campaigns.FirstOrDefaultAsync(p => p.Id == command.Id, cancellationToken);
 
         if (campaign is null)
@@ -79,6 +75,9 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
             _logger.LogWarning("Campaign {Id} not found during update", command.Id);
             return new NotFound();
         }
+
+        if (await db.Campaigns.AnyAsync(p => p.Id != command.Id && p.Name == command.Name, cancellationToken))
+            return new Conflict();
 
         command.Adapt(campaign);
 

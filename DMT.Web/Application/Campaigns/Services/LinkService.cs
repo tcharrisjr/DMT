@@ -31,7 +31,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         return link.Url;
     }
 
-    public async Task<OneOf<Success, Conflict, Error>> AddLinkAsync(AddLinkCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, Conflict, Error>> CreateLinkAsync(CreateLinkCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -102,7 +102,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
         }
     }
 
-    public async Task<OneOf<Success, NotFound, Error>> RemoveLinkAsync(Guid campaignId, Guid linkId, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> DeleteLinkAsync(Guid campaignId, Guid linkId, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 

@@ -105,8 +105,8 @@
 
     private async Task<bool> CreateAsync()
     {
-        var command = _formModel.Adapt<AddLinkCommand>();
-        var result = await LinkService.AddLinkAsync(command);
+        var command = _formModel.Adapt<CreateLinkCommand>();
+        var result = await LinkService.CreateLinkAsync(command);
 
         return result.Match(
             success => true,
@@ -184,7 +184,7 @@
 
         try
         {
-            var result = await LinkService.RemoveLinkAsync(CampaignId, link.Id);
+            var result = await LinkService.DeleteLinkAsync(CampaignId, link.Id);
 
             await result.Match(
                  async success =>

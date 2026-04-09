@@ -15,7 +15,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
     private readonly ILogger<TemplateService> _logger = logger;
 
-    public async Task<OneOf<TemplateDetailsResult, NotFound>> GetTemplateDetailsAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OneOf<TemplateDetailsResult, NotFound>> GetTemplateAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -32,7 +32,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         return template;
     }
 
-    public async Task<OneOf<Guid, Conflict, Error>> AddTemplateAsync(AddTemplateCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Guid, Conflict, Error>> CreateTemplateAsync(CreateTemplateCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -120,7 +120,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         }
     }
 
-    public async Task<OneOf<Success, NotFound, Error>> RemoveTemplateAsync(Guid campaignId, Guid templateId, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Error>> DeleteTemplateAsync(Guid campaignId, Guid templateId, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -130,8 +130,8 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign {CampaignId} not found during template deletion", campaignId);
-            return new NotFound();
+            _logger.LogError("Campaign {CampaignId} not found during template deletion", campaignId);
+            return new Error();
         }
 
         var template = campaign.Templates.FirstOrDefault(t => t.Id == templateId);

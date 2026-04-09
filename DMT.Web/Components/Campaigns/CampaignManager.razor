@@ -103,7 +103,7 @@ else
     {
         if (CampaignId.HasValue)
         {
-            var result = await CampaignService.GetCampaignDetailsAsync(CampaignId.Value);
+            var result = await CampaignService.GetCampaignAsync(CampaignId.Value);
 
             result.Switch(
                 campaign => _campaign = campaign,

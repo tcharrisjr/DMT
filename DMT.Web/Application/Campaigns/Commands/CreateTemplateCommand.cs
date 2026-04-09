@@ -1,6 +1,6 @@
 ﻿namespace DMT.Web.Application.Campaigns.Commands;
 
-public sealed class AddTemplateCommand
+public sealed class CreateTemplateCommand
 {
     public required string Name { get; init; }
     public required string Description { get; init; }

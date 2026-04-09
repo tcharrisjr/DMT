@@ -135,7 +135,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var campaignResult = await CampaignService.GetCampaignDetailsAsync(CampaignId);
+        var campaignResult = await CampaignService.GetCampaignAsync(CampaignId);
 
         campaignResult.Switch(
             campaign => _campaign = campaign,
@@ -144,7 +144,7 @@ else
 
         if (TemplateId.HasValue)
         {
-            var templateResult = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
+            var templateResult = await TemplateService.GetTemplateAsync(TemplateId.Value);
 
             templateResult.Switch(
                 template =>
@@ -166,7 +166,7 @@ else
     {
         if (TemplateId.HasValue)
         {
-            var templateResult = await TemplateService.GetTemplateDetailsAsync(TemplateId.Value);
+            var templateResult = await TemplateService.GetTemplateAsync(TemplateId.Value);
 
             templateResult.Switch(
                 template => _template = template,
@@ -186,8 +186,8 @@ else
 
     private async Task CreateAsync()
     {
-        var command = _formModel.Adapt<AddTemplateCommand>();
-        var result = await TemplateService.AddTemplateAsync(command);
+        var command = _formModel.Adapt<CreateTemplateCommand>();
+        var result = await TemplateService.CreateTemplateAsync(command);
 
         await result.Match(
             async id =>
@@ -260,7 +260,7 @@ else
         if (dialogResult is null || dialogResult.Canceled)
             return;
 
-        var result = await TemplateService.RemoveTemplateAsync(CampaignId, _template.Id);
+        var result = await TemplateService.DeleteTemplateAsync(CampaignId, _template.Id);
 
         await result.Match(
             async success =>

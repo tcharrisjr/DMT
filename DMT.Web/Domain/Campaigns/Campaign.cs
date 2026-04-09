@@ -28,11 +28,11 @@ public sealed class Campaign : IAudited
 
     public void AddLink(Link link)
     {
-        if (!_links.Contains(link))
-        {
-            _links.Add(link);
-            ModifiedOn = DateTime.UtcNow;
-        }
+        if (_links.Any(l => l.Name == link.Name || l.Url == link.Url))
+            return;
+
+        _links.Add(link);
+        ModifiedOn = DateTime.UtcNow;
     }
 
     public void UpdateLink(Guid Id, string name, string url, string trackingUrl)
@@ -58,11 +58,11 @@ public sealed class Campaign : IAudited
 
     public void AddTemplate(Template template)
     {
-        if (!_templates.Contains(template))
-        {
-            _templates.Add(template);
-            ModifiedOn = DateTime.UtcNow;
-        }
+        if (_templates.Any(t => t.Name == template.Name))
+            return;
+
+        _templates.Add(template);
+        ModifiedOn = DateTime.UtcNow;
     }
 
     public void UpdateTemplate(Guid Id, string name, string description, string subject, string body)
