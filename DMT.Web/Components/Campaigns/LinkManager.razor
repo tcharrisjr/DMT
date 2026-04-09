@@ -110,9 +110,9 @@
 
         return result.Match(
             success => true,
-            notFound =>
+            conflict =>
             {
-                Snackbar.Add("Campaign not found.", Severity.Error);
+                Snackbar.Add("A link with the same name or URL already exists.", Severity.Error);
                 return false;
             },
             error =>
@@ -122,6 +122,7 @@
             }
         );
     }
+
     private async Task<bool> UpdateAsync()
     {
         var command = _formModel.Adapt<UpdateLinkCommand>();
@@ -132,6 +133,11 @@
             notFound =>
             {
                 Snackbar.Add("Link not found.", Severity.Error);
+                return false;
+            },
+            conflict =>
+            {
+                Snackbar.Add("A link with the same name or URL already exists.", Severity.Error);
                 return false;
             },
             error =>

@@ -35,6 +35,19 @@ public sealed class Campaign : IAudited
         }
     }
 
+    public void UpdateLink(Guid Id, string name, string url, string trackingUrl)
+    {
+        var link = _links.FirstOrDefault(l => l.Id == Id);
+
+        if (link is null)
+            return;
+
+        link.Name = name;
+        link.Url = url;
+        link.TrackingUrl = trackingUrl;
+        ModifiedOn = DateTime.UtcNow;
+    }
+
     public void RemoveLink(Link link)
     {
         if (_links.Remove(link))

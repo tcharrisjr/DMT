@@ -38,6 +38,12 @@ public sealed class LinkEntityTypeConfiguration : IEntityTypeConfiguration<Link>
         // Indexes
         builder.HasIndex(x => x.CampaignId);
 
+        builder.HasIndex(x => new { x.CampaignId, x.Name })
+            .IsUnique();
+
+        builder.HasIndex(x => new { x.CampaignId, x.Url })
+            .IsUnique();
+
         // Relationships
         builder.HasOne<Campaign>()
             .WithMany(x => x.Links)

@@ -228,6 +228,12 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CampaignId");
 
+                    b.HasIndex("CampaignId", "Name")
+                        .IsUnique();
+
+                    b.HasIndex("CampaignId", "Url")
+                        .IsUnique();
+
                     b.ToTable("Links");
                 });
 
