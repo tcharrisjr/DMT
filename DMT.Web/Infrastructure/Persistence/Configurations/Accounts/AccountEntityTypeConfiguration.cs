@@ -43,13 +43,13 @@ public sealed class AccountEntityTypeConfiguration : IEntityTypeConfiguration<Ac
             .IsRequired();
 
         builder.Property(x => x.Suborganization)
-            .HasMaxLength(64);
+            .HasMaxLength(1024);
 
         builder.Property(x => x.Division)
             .HasMaxLength(1024);
 
         builder.Property(x => x.JobTitle)
-            .HasMaxLength(64);
+            .HasMaxLength(1024);
 
         builder.Property(x => x.EmailAddress)
             .HasMaxLength(256)
