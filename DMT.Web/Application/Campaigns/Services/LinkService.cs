@@ -84,7 +84,7 @@ public sealed class LinkService(IDbContextFactory<AppDbContext> dbContextFactory
             return new NotFound();
         }
 
-        if (campaign.Links.Any(l => (l.Name == command.Name || l.Url == command.Url) && l.Id != command.Id))
+        if (campaign.Links.Any(l => l.Id != command.Id && (l.Name == command.Name || l.Url == command.Url)))
             return new Conflict();
 
         string trackingUrl = $"{_url}/redirect?campaignId={campaign.Id}&linkId={command.Id}";

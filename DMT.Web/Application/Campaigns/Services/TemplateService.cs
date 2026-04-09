@@ -1,5 +1,6 @@
 ﻿using DMT.Web.Application.Campaigns.Commands;
 using DMT.Web.Application.Campaigns.Results;
+using DMT.Web.Application.Common.Results;
 using DMT.Web.Domain.Campaigns;
 using DMT.Web.Infrastructure.Persistence;
 using Mapster;
@@ -31,7 +32,7 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         return template;
     }
 
-    public async Task<OneOf<Guid, NotFound, Error>> AddTemplateAsync(AddTemplateCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Guid, Conflict, Error>> AddTemplateAsync(AddTemplateCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -41,9 +42,12 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign {CampaignId} not found during template creation", command.CampaignId);
-            return new NotFound();
+            _logger.LogError("Campaign {CampaignId} not found during template creation", command.CampaignId);
+            return new Error();
         }
+
+        if (campaign.Templates.Any(t => t.Name == command.Name))
+            return new Conflict();
 
         var recipients = await db.Accounts
             .Where(a => command.RecipientIds.Contains(a.Id))
@@ -65,13 +69,22 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         }
     }
 
-    public async Task<OneOf<Success, NotFound, Error>> UpdateTemplateAsync(UpdateTemplateCommand command, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, NotFound, Conflict, Error>> UpdateTemplateAsync(UpdateTemplateCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var template = await db.Templates
-            .Include(t => t.Recipients)
-            .FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken);
+        var campaign = await db.Campaigns
+            .Include(c => c.Templates)
+                .ThenInclude(t => t.Recipients)
+            .FirstOrDefaultAsync(c => c.Id == command.CampaignId, cancellationToken);
+
+        if (campaign is null)
+        {
+            _logger.LogError("Campaign {CampaignId} not found during template update", command.CampaignId);
+            return new Error();
+        }
+
+        var template = campaign.Templates.FirstOrDefault(t => t.Id == command.Id);
 
         if (template is null)
         {
@@ -79,22 +92,21 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
             return new NotFound();
         }
 
+        if (campaign.Templates.Any(t => t.Id != command.Id && t.Name == command.Name))
+            return new Conflict();
+
+        var recipientsToRemove = template.Recipients
+            .Where(r => !command.RecipientIds.Contains(r.Id))
+            .ToList();
+
+        template.RemoveRecipients(recipientsToRemove);
+
         var recipients = await db.Accounts
             .Where(a => command.RecipientIds.Contains(a.Id))
             .ToListAsync(cancellationToken);
 
-        var toRemove = template.Recipients
-            .Where(r => !command.RecipientIds.Contains(r.Id))
-            .ToList();
-
-        template.RemoveRecipients(toRemove);
-
-        var toAdd = recipients
-            .Where(r => template.Recipients.All(existing => existing.Id != r.Id))
-            .ToList();
-
-        template.AddRecipients(toAdd);
-        command.Adapt(template);
+        template.AddRecipients(recipients);
+        campaign.UpdateTemplate(command.Id, command.Name, command.Description, command.Subject, command.Body);
 
         try
         {

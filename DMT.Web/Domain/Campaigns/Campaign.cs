@@ -65,6 +65,20 @@ public sealed class Campaign : IAudited
         }
     }
 
+    public void UpdateTemplate(Guid Id, string name, string description, string subject, string body)
+    {
+        var template = _templates.FirstOrDefault(t => t.Id == Id);
+
+        if (template is null)
+            return;
+
+        template.Name = name;
+        template.Description = description;
+        template.Subject = subject;
+        template.Body = body;
+        ModifiedOn = DateTime.UtcNow;
+    }
+
     public void RemoveTemplate(Template template)
     {
         if (_templates.Remove(template))

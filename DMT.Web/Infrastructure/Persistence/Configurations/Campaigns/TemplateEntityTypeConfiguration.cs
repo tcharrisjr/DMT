@@ -59,6 +59,9 @@ public sealed class TemplateEntityTypeConfiguration : IEntityTypeConfiguration<T
 
         builder.HasIndex(x => x.ModifiedById);
 
+        builder.HasIndex(x => new { x.CampaignId, x.Name })
+            .IsUnique();
+
         // Relationships
         builder.HasOne(x => x.CreatedBy)
             .WithMany()

@@ -51,7 +51,6 @@ public sealed class Template : IAudited
         {
             if (_recipients.Remove(account))
             {
-                ModifiedOn = DateTime.UtcNow;
                 removed = true;
             }
         }

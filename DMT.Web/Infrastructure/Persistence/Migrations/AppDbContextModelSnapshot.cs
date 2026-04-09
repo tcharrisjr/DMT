@@ -291,6 +291,9 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ModifiedById");
 
+                    b.HasIndex("CampaignId", "Name")
+                        .IsUnique();
+
                     b.ToTable("Templates");
                 });
 

@@ -196,9 +196,9 @@ else
                 Snackbar.Add("Data saved successfully.", Severity.Success);
                 NavigationManager.NavigateTo($"campaigns/{CampaignId}/templates/{id}", replace: true);
             },
-            notFound =>
+            conflict =>
             {
-                Snackbar.Add("Campaign not found.", Severity.Error);
+                Snackbar.Add("A template with the same name already exists.", Severity.Error);
                 return Task.CompletedTask;
             },
             error =>
@@ -223,6 +223,11 @@ else
             notFound =>
             {
                 Snackbar.Add("Template not found.", Severity.Error);
+                return Task.CompletedTask;
+            },
+            conflict =>
+            {
+                Snackbar.Add("A template with the same name already exists.", Severity.Error);
                 return Task.CompletedTask;
             },
             error =>
