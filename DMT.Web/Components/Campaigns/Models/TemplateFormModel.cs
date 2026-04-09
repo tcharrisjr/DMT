@@ -20,7 +20,7 @@ public sealed class TemplateFormModel
 
     [Required]
     [StringLength(4000)]
-    public string Body { get; set; } = string.Empty;
+    public string Body { get; set; } = "Hi {{{Name}}},";
 
     public Guid CampaignId { get; set; }
 
