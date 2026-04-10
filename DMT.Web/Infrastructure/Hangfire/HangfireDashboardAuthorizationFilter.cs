@@ -1,6 +1,6 @@
 ﻿using Hangfire.Dashboard;
 
-namespace DMT.Web.Infrastructure.BackgroundJobs;
+namespace DMT.Web.Infrastructure.Hangfire;
 
 public sealed class HangfireDashboardAuthorizationFilter : IDashboardAuthorizationFilter
 {

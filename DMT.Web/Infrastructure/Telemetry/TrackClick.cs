@@ -2,7 +2,7 @@
 using DMT.Web.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace DMT.Web.Infrastructure.BackgroundJobs.Telemetry;
+namespace DMT.Web.Infrastructure.Telemetry;
 
 public sealed class TrackClick(IDbContextFactory<AppDbContext> dbContextFactory, ILogger<TrackClick> logger)
 {

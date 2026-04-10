@@ -2,7 +2,7 @@
 using DMT.Web.Infrastructure.Identity.Context;
 using Hangfire;
 
-namespace DMT.Web.Infrastructure.BackgroundJobs.Telemetry;
+namespace DMT.Web.Infrastructure.Telemetry;
 
 public sealed class TelemetryTracker(IBackgroundJobClient backgroundJobClient, IIdentityContext identityContext) : ITelemetryTracker
 {

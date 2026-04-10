@@ -3,7 +3,7 @@ using DMT.Web.Application.Campaigns.Services;
 using DMT.Web.Application.Common.Email;
 using Microsoft.EntityFrameworkCore;
 
-namespace DMT.Web.Infrastructure.BackgroundJobs.Campaigns;
+namespace DMT.Web.Infrastructure.Campaigns;
 
 public sealed class SendCampaignEmails(IDbContextFactory<AppDbContext> dbContextFactory, IEmailSender emailSender, TemplateRenderer templateRenderer)
 {

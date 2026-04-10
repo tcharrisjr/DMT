@@ -1,15 +1,16 @@
 using DMT.Web.Application.Accounts.Services;
 using DMT.Web.Application.Campaigns.Extensions;
 using DMT.Web.Application.Roles.Services;
-using DMT.Web.Application.Telemetry.Extensions;
+using DMT.Web.Application.Telemetry.Services;
 using DMT.Web.Components;
-using DMT.Web.Infrastructure.BackgroundJobs;
 using DMT.Web.Infrastructure.Email;
+using DMT.Web.Infrastructure.Hangfire;
 using DMT.Web.Infrastructure.Identity.Extensions;
 using DMT.Web.Infrastructure.Identity.Filters;
 using DMT.Web.Infrastructure.Identity.Middleware;
 using DMT.Web.Infrastructure.Persistence;
 using DMT.Web.Infrastructure.Persistence.Interceptors;
+using DMT.Web.Infrastructure.Telemetry;
 using EntityFramework.Exceptions.SqlServer;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
@@ -46,7 +47,7 @@ builder.Services.AddHangfire(globalConfiguration => globalConfiguration
 builder.Services.AddHangfireServer();
 
 // Add email services.
-builder.Services.AddEmailServices(builder.Configuration);
+builder.Services.AddEmailInfrastructure(builder.Configuration);
 
 // Add account services.
 builder.Services.AddScoped<AccountService>();
@@ -58,7 +59,8 @@ builder.Services.AddCampaignServices();
 builder.Services.AddScoped<RoleService>();
 
 // Add telemetry services.
-builder.Services.AddTelemetryServices();
+builder.Services.AddScoped<TelemetryReader>();
+builder.Services.AddTelemetryInfrastructure();
 
 // Add MudBlazor services.
 builder.Services.AddMudServices(configuration =>

@@ -1,7 +1,7 @@
 ﻿using DMT.Web.Application.Campaigns.Services;
 using Hangfire;
 
-namespace DMT.Web.Infrastructure.BackgroundJobs.Campaigns;
+namespace DMT.Web.Infrastructure.Campaigns;
 
 public sealed class CampaignDispatcher(IBackgroundJobClient backgroundJobClient) : ICampaignDispatcher
 {
