@@ -3,6 +3,7 @@ using DMT.Web.Application.Campaigns.Extensions;
 using DMT.Web.Application.Roles.Services;
 using DMT.Web.Application.Telemetry.Services;
 using DMT.Web.Components;
+using DMT.Web.Infrastructure.Campaigns;
 using DMT.Web.Infrastructure.Email;
 using DMT.Web.Infrastructure.Hangfire;
 using DMT.Web.Infrastructure.Identity.Extensions;
@@ -54,6 +55,7 @@ builder.Services.AddScoped<AccountService>();
 
 // Add campaign services.
 builder.Services.AddCampaignServices();
+builder.Services.AddCampaignInfrastructure();
 
 // Add role services.
 builder.Services.AddScoped<RoleService>();
