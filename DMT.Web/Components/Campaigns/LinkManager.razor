@@ -7,46 +7,57 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<MudText Typo="Typo.h6">Links</MudText>
-<MudText Typo="Typo.subtitle1">Manage your links here.</MudText>
-<MudDataGrid T="LinkResult" Items="Links" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
-             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
-    <ToolBarContent>
-        <MudSpacer />
-        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
-                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Create">Add link</MudButton>
-    </ToolBarContent>
-    <Columns>
-        <PropertyColumn Property="x => x.Name" />
-        <PropertyColumn Property="x => x.Url">
-            <CellTemplate>
-                <MudLink Href="@context.Item.Url" Target="_blank">@context.Item.Url</MudLink>
-            </CellTemplate>
-        </PropertyColumn>
-        <PropertyColumn Property="x => x.TrackingUrl" Title="Tracking Url">
-            <CellTemplate>
-                <MudLink Href="@context.Item.TrackingUrl" Target="_blank">@context.Item.TrackingUrl</MudLink>
-            </CellTemplate>
-        </PropertyColumn>
-        <TemplateColumn>
-            <CellTemplate>
-                <MudStack Row="true" Justify="Justify.FlexEnd">
-                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" title="Actions">
-                        <MudMenuItem Icon="@Icons.Material.Filled.Edit" Label="Edit" OnClick="@(() => Edit(context.Item))" />
-                        <MudMenuItem Icon="@Icons.Material.Filled.Delete" Label="Delete" OnClick="@(() => DeleteAsync(context.Item))" />
-                    </MudMenu>
-                </MudStack>
-            </CellTemplate>
-        </TemplateColumn>
-    </Columns>
-    <NoRecordsContent>
-        <NoItemsFound />
-    </NoRecordsContent>
-    <PagerContent>
-        <MudDataGridPager T="LinkResult" />
-    </PagerContent>
-</MudDataGrid>
+<MudCard>
+    <MudCardHeader>
+        <CardHeaderAvatar>
+            <MudAvatar Color="Color.Primary">
+                <MudIcon Icon="@Icons.Material.Outlined.Link" />
+            </MudAvatar>
+        </CardHeaderAvatar>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Links</MudText>
+            <MudText Typo="Typo.subtitle1">Links associated with this campaign</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Create">Add link</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudDivider />
+    <MudCardContent Class="px-0">
+        <MudDataGrid T="LinkResult" Items="Links" Elevation="0" Loading="_loading" LoadingProgressColor="Color.Primary" QuickFilter="Search"
+                     Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+            <ToolBarContent>
+                <MudSpacer />
+                <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+            </ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="x => x.Name" />
+                <PropertyColumn Property="x => x.Url">
+                    <CellTemplate>
+                        <MudLink Href="@context.Item.Url" Target="_blank">@context.Item.Url</MudLink>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn>
+                    <CellTemplate>
+                        <MudStack Row="true" Justify="Justify.FlexEnd">
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" title="Actions">
+                                <MudMenuItem Icon="@Icons.Material.Filled.Edit" Label="Edit" OnClick="@(() => Edit(context.Item))" />
+                                <MudMenuItem Icon="@Icons.Material.Filled.Delete" Label="Delete" OnClick="@(() => DeleteAsync(context.Item))" />
+                            </MudMenu>
+                        </MudStack>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <NoItemsFound />
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="LinkResult" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudCardContent>
+</MudCard>
 
 <MudDialog @bind-Visible="_visible" Options="_options">
     <TitleContent>
