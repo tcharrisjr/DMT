@@ -19,96 +19,148 @@
 }
 else
 {
-    @if (IsEditMode)
-    {
-        <MudText Typo="Typo.h5">Manage template</MudText>
-        <MudText Typo="Typo.subtitle1" Class="mb-6">Here you can manage your template and its recipients.</MudText>
-    }
-    else
-    {
-        <MudText Typo="Typo.h5">Create template</MudText>
-        <MudText Typo="Typo.subtitle1" Class="mb-6">Fill out the form below to create a new template.</MudText>
-    }
-
-    <MudGrid Spacing="8">
+    <MudText Typo="Typo.h5">
+        @(IsEditMode ? _formModel.Name : "New Template")
+    </MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-6">
+        @(IsEditMode ? "Manage your template content and recipients." : "Fill out the form below to create a new template.")
+    </MudText>
+    <MudGrid>
         <MudItem xs="12" md="8">
-            <MudPaper Class="pa-4">
-                <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
-                    <DataAnnotationsValidator />
-                    <MudStack>
-                        <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Variant="Variant.Outlined" Required="true" />
-                        <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Variant="Variant.Outlined" Required="true" />
-                        <MudTextField @bind-Value="_formModel.Subject" For="@(() => _formModel.Subject)" Label="Subject" Variant="Variant.Outlined" Required="true" />
-                        <div>
-                            <MudRichTextEdit @ref="_editor" @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
-                            <ValidationMessage For="@(() => _formModel.Body)" class="mt-2 mud-error-text" />
-                        </div>
-                        <MudStack Row="true">
-                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+            <EditForm Model="_formModel" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <MudCard>
+                    <MudCardHeader>
+                        <CardHeaderAvatar>
+                            <MudAvatar Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Outlined.Info" />
+                            </MudAvatar>
+                        </CardHeaderAvatar>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h6">Template details</MudText>
+                            <MudText Typo="Typo.subtitle1">Information about this template</MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudDivider />
+                    <MudCardContent Class="pt-4">
 
-                            @if (_template is not null)
-                            {
-                                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">Delete</MudButton>
-                            }
+                        <MudStack>
+                            <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Required="true" Variant="Variant.Outlined" />
+                            <MudTextField @bind-Value="_formModel.Subject" For="@(() => _formModel.Subject)" Label="Subject" Required="true" Variant="Variant.Outlined" />
+                            <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Required="true" Variant="Variant.Outlined" />
+                            <div>
+                                <MudRichTextEdit @ref="_editor" @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
+                                <ValidationMessage For="@(() => _formModel.Body)" class="mt-2 mud-error-text" />
+                            </div>
                         </MudStack>
-                    </MudStack>
-                </EditForm>
-            </MudPaper>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+
+                        @if (_template is not null)
+                        {
+                            <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteOutline" OnClick="DeleteAsync">
+                                Delete
+                            </MudButton>
+                        }
+                    </MudCardActions>
+                </MudCard>
+            </EditForm>
         </MudItem>
-
-        @if (_campaign is not null)
-        {
-            <MudItem xs="12" md="4">
-                <MudStack>
-                    @foreach (var link in _campaign.Links)
-                    {
-                        <MudPaper Class="pa-4">
-                            <MudStack Row="true" AlignItems="AlignItems.Center">
-                                <MudAvatar Color="Color.Primary">
-                                    <MudIcon Icon="@Icons.Material.Outlined.Link" />
-                                </MudAvatar>
-                                <div>
-                                    <MudText Class="fw-bolder">@link.Name</MudText>
-                                    <MudLink Href="@link.Url" Target="_blank">@link.Url</MudLink>
-                                </div>
-                            </MudStack>
-                            <MudIconButton Icon="@Icons.Material.Outlined.AddLink" Size="Size.Small" Color="Color.Primary" title="Add link to template" OnClick="@(() => InsertLinkAsync(link))" />
-                        </MudPaper>
-                    }
-                </MudStack>
-            </MudItem>
-        }
-
+        <MudItem xs="12" md="4">
+            @if (_campaign is not null)
+            {
+                <MudCard>
+                    <MudCardHeader>
+                        <CardHeaderAvatar>
+                            <MudAvatar Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Filled.Link" />
+                            </MudAvatar>
+                        </CardHeaderAvatar>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h6">Links</MudText>
+                            <MudText Typo="Typo.subtitle1">Click to insert into body</MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudDivider />
+                    <MudCardContent Class="pa-0">
+                        @if (_campaign.Links.Any())
+                        {
+                            <MudList T="string" Dense="true">
+                                @foreach (var link in _campaign.Links)
+                                {
+                                    <MudListItem OnClick="@(() => InsertLinkAsync(link))">
+                                        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                                            <MudStack Spacing="0">
+                                                <MudText>@link.Name</MudText>
+                                                <MudText Typo="Typo.caption">@link.Url</MudText>
+                                            </MudStack>
+                                            <MudIcon Icon="@Icons.Material.Outlined.AddLink" Size="Size.Small" Color="Color.Primary" />
+                                        </MudStack>
+                                    </MudListItem>
+                                    <MudDivider />
+                                }
+                            </MudList>
+                        }
+                        else
+                        {
+                            <NoItemsFound />
+                        }
+                    </MudCardContent>
+                </MudCard>
+            }
+        </MudItem>
         <MudItem xs="12">
-            <MudText Typo="Typo.h6">Recipients</MudText>
-            <MudText Typo="Typo.subtitle1" Class="mb-6">Manage your recipients here.</MudText>
-            <MudDataGrid T="AccountProfileResult" Items="_recipients" @bind-SelectedItems="_selectedRecipients" MultiSelection="true"
-                         QuickFilter="Search" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
-                <ToolBarContent>
-                    <MudSpacer />
-                    <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddRecipientsAsync">Add recipients</MudButton>
-                    <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="RemoveRecipientsAsync" Disabled="@(_selectedRecipients.Count == 0)">Remove</MudButton>
-                </ToolBarContent>
-                <Columns>
-                    <SelectColumn T="AccountProfileResult" />
-                    <PropertyColumn Property="x => x.FullName" Title="Name">
-                        <CellTemplate>
-                            <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
-                        </CellTemplate>
-                    </PropertyColumn>
-                    <PropertyColumn Property="x => x.PersonaType" Title="Type" />
-                    <PropertyColumn Property="x => x.Organization" />
-                    <PropertyColumn Property="x => x.Suborganization" />
-                </Columns>
-                <NoRecordsContent>
-                    <NoItemsFound />
-                </NoRecordsContent>
-                <PagerContent>
-                    <MudDataGridPager T="AccountProfileResult" />
-                </PagerContent>
-            </MudDataGrid>
+            @if (_template is not null)
+            {
+                <MudCard>
+                    <MudCardHeader>
+                        <CardHeaderAvatar>
+                            <MudAvatar Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Filled.Group" />
+                            </MudAvatar>
+                        </CardHeaderAvatar>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h6">Recipients</MudText>
+                            <MudText Typo="Typo.subtitle1">Manage your recipients</MudText>
+                        </CardHeaderContent>
+                        <CardHeaderActions>
+                            <MudStack Row="true" Spacing="2">
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="AddRecipientsAsync">Add</MudButton>
+                                <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.PersonRemove" OnClick="RemoveRecipientsAsync" Disabled="@(_selectedRecipients.Count == 0)">Remove</MudButton>
+                            </MudStack>
+                        </CardHeaderActions>
+                    </MudCardHeader>
+                    <MudDivider />
+                    <MudCardContent Class="pa-0">
+                        <MudDataGrid T="AccountProfileResult" Items="_recipients" @bind-SelectedItems="_selectedRecipients" MultiSelection="true" Elevation="0"
+                                     QuickFilter="Search" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
+                            <ToolBarContent>
+                                <MudSpacer />
+                                <MudTextField @bind-Value="_search" Placeholder="Search recipients..." DebounceInterval="250" Clearable="true"
+                                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                            </ToolBarContent>
+                            <Columns>
+                                <SelectColumn T="AccountProfileResult" />
+                                <PropertyColumn Property="x => x.FullName" Title="Name">
+                                    <CellTemplate>
+                                        <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                                    </CellTemplate>
+                                </PropertyColumn>
+                                <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                                <PropertyColumn Property="x => x.Organization" />
+                                <PropertyColumn Property="x => x.Suborganization" />
+                            </Columns>
+                            <NoRecordsContent>
+                                <NoItemsFound />
+                            </NoRecordsContent>
+                            <PagerContent>
+                                <MudDataGridPager T="AccountProfileResult" />
+                            </PagerContent>
+                        </MudDataGrid>
+                    </MudCardContent>
+                </MudCard>
+            }
         </MudItem>
     </MudGrid>
 }
