@@ -1,5 +1,4 @@
 ﻿using DMT.Web.Infrastructure.Persistence.Interceptors;
-using EntityFramework.Exceptions.SqlServer;
 using Microsoft.EntityFrameworkCore;
 
 namespace DMT.Web.Infrastructure.Persistence.Extensions;
@@ -16,20 +15,17 @@ public static class PersistenceExtensions
             options.UseSqlServer(configuration["ConnectionStrings:AppDb"])
                 .AddInterceptors(
                     serviceProvider.GetRequiredService<TimeStampedInterceptor>(),
-                    serviceProvider.GetRequiredService<AuditedInterceptor>())
-                .UseExceptionProcessor();
+                    serviceProvider.GetRequiredService<AuditedInterceptor>());
         });
 
         services.AddDbContextFactory<JdsDbContext>((serviceProvider, options) =>
         {
-            options.UseSqlServer(configuration["ConnectionStrings:JdsDb"])
-                .UseExceptionProcessor();
+            options.UseSqlServer(configuration["ConnectionStrings:JdsDb"]);
         });
 
         services.AddDbContextFactory<AwgDbContext>((serviceProvider, options) =>
         {
-            options.UseSqlServer(configuration["ConnectionStrings:AwgDb"])
-                .UseExceptionProcessor();
+            options.UseSqlServer(configuration["ConnectionStrings:AwgDb"]);
         });
 
         return services;
