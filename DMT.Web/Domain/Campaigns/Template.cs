@@ -5,7 +5,7 @@ namespace DMT.Web.Domain.Campaigns;
 
 public sealed class Template : IAudited
 {
-    private readonly List<Account> _recipients = [];
+    private readonly List<Recipient> _recipients = [];
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Name { get; set; }
@@ -22,17 +22,17 @@ public sealed class Template : IAudited
     public Guid ModifiedById { get; set; }
     public Account ModifiedBy { get; private set; } = default!;
 
-    public IReadOnlyCollection<Account> Recipients => _recipients.AsReadOnly();
+    public IReadOnlyCollection<Recipient> Recipients => _recipients.AsReadOnly();
 
-    public void AddRecipients(IEnumerable<Account> accounts)
+    public void AddRecipients(IEnumerable<Recipient> recipients)
     {
         bool added = false;
 
-        foreach (var account in accounts)
+        foreach (var recipient in recipients)
         {
-            if (!_recipients.Contains(account))
+            if (!_recipients.Contains(recipient))
             {
-                _recipients.Add(account);
+                _recipients.Add(recipient);
                 added = true;
             }
         }
@@ -43,13 +43,13 @@ public sealed class Template : IAudited
         }
     }
 
-    public void RemoveRecipients(IEnumerable<Account> accounts)
+    public void RemoveRecipients(IEnumerable<Recipient> recipients)
     {
         bool removed = false;
 
-        foreach (var account in accounts)
+        foreach (var recipient in recipients)
         {
-            if (_recipients.Remove(account))
+            if (_recipients.Remove(recipient))
             {
                 removed = true;
             }

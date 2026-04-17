@@ -1,5 +1,4 @@
-﻿using DMT.Web.Domain.Accounts;
-using DMT.Web.Domain.Campaigns;
+﻿using DMT.Web.Domain.Campaigns;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -82,19 +81,5 @@ public sealed class TemplateEntityTypeConfiguration : IEntityTypeConfiguration<T
             .HasForeignKey(x => x.CampaignId)
             .HasPrincipalKey(x => x.Id)
             .IsRequired();
-
-        builder.HasMany(x => x.Recipients)
-            .WithMany()
-            .UsingEntity<Dictionary<string, object>>(
-                "AccountTemplates",
-                x => x.HasOne<Account>()
-                    .WithMany()
-                    .HasForeignKey("AccountId")
-                    .HasPrincipalKey(x => x.Id),
-                x => x.HasOne<Template>()
-                    .WithMany()
-                    .HasForeignKey("TemplateId")
-                    .HasPrincipalKey(x => x.Id)
-            );
     }
 }

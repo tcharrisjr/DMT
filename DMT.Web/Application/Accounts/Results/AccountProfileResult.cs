@@ -3,7 +3,10 @@
 public sealed record AccountProfileResult
 {
     public required Guid Id { get; init; }
-    public required string FullName { get; init; }
+    public required string Uid { get; init; }
+    public required string FirstName { get; init; }
+    public required string LastName { get; init; }
+    public string FullName => $"{FirstName} {LastName}";
     public required string PersonaType { get; init; }
     public string? Rank { get; init; }
     public string? Service { get; init; }

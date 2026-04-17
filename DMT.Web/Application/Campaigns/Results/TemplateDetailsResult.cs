@@ -17,5 +17,5 @@ public sealed class TemplateDetailsResult
     public required DateTime ModifiedOn { get; init; }
     public required AccountProfileResult ModifiedBy { get; init; }
 
-    public IReadOnlyList<AccountProfileResult> Recipients { get; init; } = [];
+    public IReadOnlyList<RecipientResult> Recipients { get; init; } = [];
 }

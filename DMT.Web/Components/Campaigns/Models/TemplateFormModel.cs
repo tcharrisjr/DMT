@@ -24,5 +24,5 @@ public sealed class TemplateFormModel
 
     public Guid CampaignId { get; set; }
 
-    public List<Guid> RecipientIds { get; set; } = [];
+    public List<RecipientFormModel> Recipients { get; set; } = [];
 }

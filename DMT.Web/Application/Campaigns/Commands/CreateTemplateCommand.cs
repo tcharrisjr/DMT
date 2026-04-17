@@ -7,5 +7,5 @@ public sealed class CreateTemplateCommand
     public required string Subject { get; init; }
     public required string Body { get; init; }
     public required Guid CampaignId { get; init; }
-    public IReadOnlyList<Guid> RecipientIds { get; init; } = [];
+    public IReadOnlyList<RecipientCommand> Recipients { get; init; } = [];
 }

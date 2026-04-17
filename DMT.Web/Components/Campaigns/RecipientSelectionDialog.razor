@@ -1,5 +1,7 @@
-﻿@using DMT.Web.Application.Accounts.Results
-@using DMT.Web.Components.Accounts
+﻿@using DMT.Web.Application.Accounts.Services
+@using DMT.Web.Components.Campaigns.Models
+
+@inject AccountService AccountService
 
 <MudDialog>
     <TitleContent>
@@ -7,17 +9,25 @@
         <MudText Typo="Typo.subtitle1">Choose one or more recipients for this template.</MudText>
     </TitleContent>
     <DialogContent>
-        <MudDataGrid T="AccountProfileResult" Items="Accounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
+        <MudDataGrid T="RecipientFormModel" Items="_accounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
             <ToolBarContent>
                 <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
                 <MudSpacer />
             </ToolBarContent>
             <Columns>
-                <SelectColumn T="AccountProfileResult" />
+                <SelectColumn T="RecipientFormModel" />
                 <PropertyColumn Property="x => x.FullName" Title="Name">
                     <CellTemplate>
-                        <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                        <MudStack Row="true" AlignItems="AlignItems.Center">
+                            <MudAvatar Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                            </MudAvatar>
+                            <div>
+                                <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                            </div>
+                        </MudStack>
                     </CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="x => x.PersonaType" Title="Type" />
@@ -28,7 +38,7 @@
                 <NoItemsFound />
             </NoRecordsContent>
             <PagerContent>
-                <MudDataGridPager T="AccountProfileResult" />
+                <MudDataGridPager T="RecipientFormModel" />
             </PagerContent>
         </MudDataGrid>
     </DialogContent>
@@ -39,16 +49,20 @@
 </MudDialog>
 
 @code {
-    [Parameter]
-    public IEnumerable<AccountProfileResult> Accounts { get; set; } = [];
-
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private string? _search;
-    private HashSet<AccountProfileResult> _selectedItems = [];
+    private HashSet<RecipientFormModel> _selectedItems = [];
+    private IReadOnlyList<RecipientFormModel> _accounts = [];
 
-    private Func<AccountProfileResult, bool> Search => x =>
+    protected override async Task OnInitializedAsync()
+    {
+        var accounts = await AccountService.GetAccountsAsync(isActive: true);
+        _accounts = accounts.Adapt<IReadOnlyList<RecipientFormModel>>();
+    }
+
+    private Func<RecipientFormModel, bool> Search => x =>
     {
         return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };

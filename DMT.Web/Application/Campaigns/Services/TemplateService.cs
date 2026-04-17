@@ -49,11 +49,8 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
         if (campaign.Templates.Any(t => t.Name == command.Name))
             return new Conflict();
 
-        var recipients = await db.Accounts
-            .Where(a => command.RecipientIds.Contains(a.Id))
-            .ToListAsync(cancellationToken);
-
         var template = command.Adapt<Template>();
+        var recipients = command.Recipients.Adapt<List<Recipient>>();
         template.AddRecipients(recipients);
         campaign.AddTemplate(template);
 
@@ -97,15 +94,12 @@ public sealed class TemplateService(IDbContextFactory<AppDbContext> dbContextFac
             return new Conflict();
 
         var recipientsToRemove = template.Recipients
-            .Where(r => !command.RecipientIds.Contains(r.Id))
+            .Where(r => !command.Recipients.Any(rc => rc.EmailAddress == r.EmailAddress))
             .ToList();
 
         template.RemoveRecipients(recipientsToRemove);
 
-        var recipients = await db.Accounts
-            .Where(a => command.RecipientIds.Contains(a.Id))
-            .ToListAsync(cancellationToken);
-
+        var recipients = command.Recipients.Adapt<List<Recipient>>();
         template.AddRecipients(recipients);
         campaign.UpdateTemplate(command.Id, command.Name, command.Description, command.Subject, command.Body);
 

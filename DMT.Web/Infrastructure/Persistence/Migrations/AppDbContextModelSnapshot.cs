@@ -17,7 +17,7 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.6")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -35,21 +35,6 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("AccountRoles");
-                });
-
-            modelBuilder.Entity("AccountTemplates", b =>
-                {
-                    b.Property<Guid>("AccountId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("TemplateId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("AccountId", "TemplateId");
-
-                    b.HasIndex("TemplateId");
-
-                    b.ToTable("AccountTemplates");
                 });
 
             modelBuilder.Entity("DMT.Web.Domain.Accounts.Account", b =>
@@ -237,6 +222,88 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("Links");
                 });
 
+            modelBuilder.Entity("DMT.Web.Domain.Campaigns.Recipient", b =>
+                {
+                    b.Property<int>("RowId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RowId"));
+
+                    b.Property<string>("Division")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("EmailAddress")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("PersonaType")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Rank")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Service")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("Suborganization")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("RowId");
+
+                    b.HasAlternateKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("Uid");
+
+                    b.HasIndex("TemplateId", "EmailAddress")
+                        .IsUnique();
+
+                    b.ToTable("Recipient");
+                });
+
             modelBuilder.Entity("DMT.Web.Domain.Campaigns.Template", b =>
                 {
                     b.Property<int>("RowId")
@@ -374,23 +441,6 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("AccountTemplates", b =>
-                {
-                    b.HasOne("DMT.Web.Domain.Accounts.Account", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .HasPrincipalKey("Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("DMT.Web.Domain.Campaigns.Template", null)
-                        .WithMany()
-                        .HasForeignKey("TemplateId")
-                        .HasPrincipalKey("Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("DMT.Web.Domain.Campaigns.Campaign", b =>
                 {
                     b.HasOne("DMT.Web.Domain.Accounts.Account", "CreatedBy")
@@ -417,6 +467,16 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.HasOne("DMT.Web.Domain.Campaigns.Campaign", null)
                         .WithMany("Links")
                         .HasForeignKey("CampaignId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DMT.Web.Domain.Campaigns.Recipient", b =>
+                {
+                    b.HasOne("DMT.Web.Domain.Campaigns.Template", null)
+                        .WithMany("Recipients")
+                        .HasForeignKey("TemplateId")
                         .HasPrincipalKey("Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -493,6 +553,11 @@ namespace DMT.Web.Infrastructure.Persistence.Migrations
                     b.Navigation("Links");
 
                     b.Navigation("Templates");
+                });
+
+            modelBuilder.Entity("DMT.Web.Domain.Campaigns.Template", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 #pragma warning restore 612, 618
         }

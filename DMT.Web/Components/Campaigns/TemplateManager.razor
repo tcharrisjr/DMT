@@ -140,7 +140,7 @@ else
                     </MudCardHeader>
                     <MudDivider />
                     <MudCardContent Class="pa-0">
-                        <MudDataGrid T="AccountProfileResult" Items="_recipients" @bind-SelectedItems="_selectedRecipients" MultiSelection="true" Elevation="0"
+                        <MudDataGrid T="RecipientResult" Items="_recipients" @bind-SelectedItems="_selectedRecipients" MultiSelection="true" Elevation="0"
                                      QuickFilter="Search" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive">
                             <ToolBarContent>
                                 <MudSpacer />
@@ -148,7 +148,7 @@ else
                                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
                             </ToolBarContent>
                             <Columns>
-                                <SelectColumn T="AccountProfileResult" />
+                                <SelectColumn T="RecipientResult" />
                                 <PropertyColumn Property="x => x.FullName" Title="Name">
                                     <CellTemplate>
                                         <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
@@ -162,7 +162,7 @@ else
                                 <NoItemsFound />
                             </NoRecordsContent>
                             <PagerContent>
-                                <MudDataGridPager T="AccountProfileResult" />
+                                <MudDataGridPager T="RecipientResult" />
                             </PagerContent>
                         </MudDataGrid>
                     </MudCardContent>
@@ -189,8 +189,8 @@ else
     private MudRichTextEdit _editor = default!;
     private CampaignDetailsResult? _campaign;
     private TemplateDetailsResult? _template;
-    private List<AccountProfileResult> _recipients = [];
-    private HashSet<AccountProfileResult> _selectedRecipients = [];
+    private IReadOnlyList<RecipientResult> _recipients = [];
+    private HashSet<RecipientResult> _selectedRecipients = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -201,6 +201,11 @@ else
             notFound => NavigationManager.NavigateTo("not-found", replace: true)
         );
 
+        await LoadTemplateAsync();
+    }
+
+    private async Task LoadTemplateAsync()
+    {
         if (TemplateId.HasValue)
         {
             var templateResult = await TemplateService.GetTemplateAsync(TemplateId.Value);
@@ -210,7 +215,7 @@ else
                 {
                     _template = template;
                     _template.Adapt(_formModel);
-                    _recipients = _template.Recipients.ToList();
+                    _recipients = _template.Recipients;
                 },
                 notFound => NavigationManager.NavigateTo("not-found", replace: true)
             );
@@ -221,24 +226,7 @@ else
         }
     }
 
-    private async Task LoadTemplateAsync()
-    {
-        if (TemplateId.HasValue)
-        {
-            var templateResult = await TemplateService.GetTemplateAsync(TemplateId.Value);
-
-            templateResult.Switch(
-                template => _template = template,
-                notFound => NavigationManager.NavigateTo("not-found", replace: true)
-            );
-        }
-        else
-        {
-            _formModel = new TemplateFormModel { CampaignId = CampaignId };
-        }
-    }
-
-    private Func<AccountProfileResult, bool> Search => x =>
+    private Func<RecipientResult, bool> Search => x =>
     {
         return string.IsNullOrWhiteSpace(_search) || x.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase);
     };
@@ -349,27 +337,21 @@ else
 
     public async Task AddRecipientsAsync()
     {
-        var accounts = (await AccountService.GetAccountsAsync(isActive: true)).Where(x => !_formModel.RecipientIds.Any(id => id == x.Id)).ToList();
-        var parameters = new DialogParameters<RecipientSelectionDialog> { { x => x.Accounts, accounts } };
         var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<RecipientSelectionDialog>(null, parameters, options);
+        var dialog = await DialogService.ShowAsync<RecipientSelectionDialog>(null, options);
         var result = await dialog.Result;
 
-        if (result is null || result.Canceled || result.Data is not IEnumerable<AccountProfileResult> recipients)
+        if (result is null || result.Canceled || result.Data is not IEnumerable<RecipientFormModel> recipients)
             return;
 
-        _recipients.AddRange(recipients);
-        _formModel.RecipientIds.AddRange(recipients.Select(x => x.Id));
+        _formModel.Recipients.AddRange(recipients);
+        await SaveAsync();
     }
 
     private async Task RemoveRecipientsAsync()
     {
-        foreach (var recipient in _selectedRecipients)
-        {
-            _recipients.Remove(recipient);
-            _formModel.RecipientIds.Remove(recipient.Id);
-        }
-
+        _formModel.Recipients.RemoveAll(r => _selectedRecipients.Any(s => s.EmailAddress == r.EmailAddress));
         _selectedRecipients.Clear();
+        await SaveAsync();
     }
 }
