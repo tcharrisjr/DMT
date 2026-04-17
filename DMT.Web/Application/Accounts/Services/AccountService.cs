@@ -4,15 +4,18 @@ using DMT.Web.Application.Roles.Results;
 using DMT.Web.Domain.Accounts;
 using DMT.Web.Infrastructure.Persistence;
 using Mapster;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
 using OneOf.Types;
 
 namespace DMT.Web.Application.Accounts.Services;
 
-public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFactory, ILogger<AccountService> logger)
+public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFactory, IDbContextFactory<JdsDbContext> jdsDbContextFactory, IDbContextFactory<AwgDbContext> awgDbContextFactory, ILogger<AccountService> logger)
 {
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory = dbContextFactory;
+    private readonly IDbContextFactory<JdsDbContext> _jdsDbContextFactory = jdsDbContextFactory;
+    private readonly IDbContextFactory<AwgDbContext> _awgDbContextFactory = awgDbContextFactory;
     private readonly ILogger<AccountService> _logger = logger;
 
     public async Task<IReadOnlyList<AccountProfileResult>> GetAccountsAsync(bool? isActive = null, string? role = null, CancellationToken cancellationToken = default)
@@ -35,6 +38,56 @@ public sealed class AccountService(IDbContextFactory<AppDbContext> dbContextFact
                 .ThenBy(a => a.FirstName)
             .ProjectToType<AccountProfileResult>()
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<OneOf<IReadOnlyList<AccountProfileResult>, Error>> GetJdsAccountsAsync(bool? isActive = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var db = await _jdsDbContextFactory.CreateDbContextAsync(cancellationToken);
+            var accounts = db.Accounts.AsQueryable();
+
+            if (isActive.HasValue)
+            {
+                accounts = accounts.Where(a => a.IsActive == isActive);
+            }
+
+            return await accounts
+                .OrderBy(a => a.LastName)
+                    .ThenBy(a => a.FirstName)
+                .ProjectToType<AccountProfileResult>()
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is SqlException or InvalidOperationException)
+        {
+            _logger.LogError(ex, "Failed to retrieve JDS accounts");
+            return new Error();
+        }
+    }
+
+    public async Task<OneOf<IReadOnlyList<AccountProfileResult>, Error>> GetAwgAccountsAsync(bool? isActive = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var db = await _awgDbContextFactory.CreateDbContextAsync(cancellationToken);
+            var accounts = db.Accounts.AsQueryable();
+
+            if (isActive.HasValue)
+            {
+                accounts = accounts.Where(a => a.IsActive == isActive);
+            }
+
+            return await accounts
+                .OrderBy(a => a.LastName)
+                    .ThenBy(a => a.FirstName)
+                .ProjectToType<AccountProfileResult>()
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is SqlException or InvalidOperationException)
+        {
+            _logger.LogError(ex, "Failed to retrieve AWG accounts");
+            return new Error();
+        }
     }
 
     public async Task<OneOf<AccountDetailsResult, NotFound>> GetAccountDetailsAsync(Guid id, CancellationToken cancellationToken = default)

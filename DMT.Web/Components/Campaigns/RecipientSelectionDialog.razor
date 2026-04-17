@@ -9,38 +9,124 @@
         <MudText Typo="Typo.subtitle1">Choose one or more recipients for this template.</MudText>
     </TitleContent>
     <DialogContent>
-        <MudDataGrid T="RecipientFormModel" Items="_accounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
-            <ToolBarContent>
-                <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
-                              Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-                <MudSpacer />
-            </ToolBarContent>
-            <Columns>
-                <SelectColumn T="RecipientFormModel" />
-                <PropertyColumn Property="x => x.FullName" Title="Name">
-                    <CellTemplate>
-                        <MudStack Row="true" AlignItems="AlignItems.Center">
-                            <MudAvatar Color="Color.Primary">
-                                <MudIcon Icon="@Icons.Material.Outlined.Person" />
-                            </MudAvatar>
-                            <div>
-                                <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
-                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
-                            </div>
-                        </MudStack>
-                    </CellTemplate>
-                </PropertyColumn>
-                <PropertyColumn Property="x => x.PersonaType" Title="Type" />
-                <PropertyColumn Property="x => x.Organization" />
-                <PropertyColumn Property="x => x.Suborganization" />
-            </Columns>
-            <NoRecordsContent>
-                <NoItemsFound />
-            </NoRecordsContent>
-            <PagerContent>
-                <MudDataGridPager T="RecipientFormModel" />
-            </PagerContent>
-        </MudDataGrid>
+        <MudTabs>
+            <MudTabPanel Text="Marketing" Icon="@Icons.Material.Outlined.Storage">
+                <MudDataGrid T="RecipientFormModel" Items="_dmtAccounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
+                    <ToolBarContent>
+                        <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                        <MudSpacer />
+                    </ToolBarContent>
+                    <Columns>
+                        <SelectColumn T="RecipientFormModel" />
+                        <PropertyColumn Property="x => x.FullName" Title="Name">
+                            <CellTemplate>
+                                <MudStack Row="true" AlignItems="AlignItems.Center">
+                                    <MudAvatar Color="Color.Primary">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                                    </MudAvatar>
+                                    <div>
+                                        <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                                    </div>
+                                </MudStack>
+                            </CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                        <PropertyColumn Property="x => x.Organization" />
+                        <PropertyColumn Property="x => x.Suborganization" />
+                    </Columns>
+                    <NoRecordsContent>
+                        <NoItemsFound />
+                    </NoRecordsContent>
+                    <PagerContent>
+                        <MudDataGridPager T="RecipientFormModel" />
+                    </PagerContent>
+                </MudDataGrid>
+            </MudTabPanel>
+            <MudTabPanel Text="JDS" Icon="@Icons.Material.Outlined.Storage">
+                @if (_jdsConnected)
+                {
+                    <MudDataGrid T="RecipientFormModel" Items="_jdsAccounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
+                        <ToolBarContent>
+                            <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                            <MudSpacer />
+                        </ToolBarContent>
+                        <Columns>
+                            <SelectColumn T="RecipientFormModel" />
+                            <PropertyColumn Property="x => x.FullName" Title="Name">
+                                <CellTemplate>
+                                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                                        <MudAvatar Color="Color.Primary">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                                        </MudAvatar>
+                                        <div>
+                                            <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                                        </div>
+                                    </MudStack>
+                                </CellTemplate>
+                            </PropertyColumn>
+                            <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                            <PropertyColumn Property="x => x.Organization" />
+                            <PropertyColumn Property="x => x.Suborganization" />
+                        </Columns>
+                        <NoRecordsContent>
+                            <NoItemsFound />
+                        </NoRecordsContent>
+                        <PagerContent>
+                            <MudDataGridPager T="RecipientFormModel" />
+                        </PagerContent>
+                    </MudDataGrid>
+                }
+                else
+                {
+                    <DatabaseUnavailable />
+                }
+            </MudTabPanel>
+            <MudTabPanel Text="AWG" Icon="@Icons.Material.Outlined.Storage">
+                @if (_awgConnected)
+                {
+                    <MudDataGrid T="RecipientFormModel" Items="_awgAccounts" Elevation="0" @bind-SelectedItems="_selectedItems" MultiSelection="true" QuickFilter="Search">
+                        <ToolBarContent>
+                            <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                            <MudSpacer />
+                        </ToolBarContent>
+                        <Columns>
+                            <SelectColumn T="RecipientFormModel" />
+                            <PropertyColumn Property="x => x.FullName" Title="Name">
+                                <CellTemplate>
+                                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                                        <MudAvatar Color="Color.Primary">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                                        </MudAvatar>
+                                        <div>
+                                            <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                                        </div>
+                                    </MudStack>
+                                </CellTemplate>
+                            </PropertyColumn>
+                            <PropertyColumn Property="x => x.PersonaType" Title="Type" />
+                            <PropertyColumn Property="x => x.Organization" />
+                            <PropertyColumn Property="x => x.Suborganization" />
+                        </Columns>
+                        <NoRecordsContent>
+                            <NoItemsFound />
+                        </NoRecordsContent>
+                        <PagerContent>
+                            <MudDataGridPager T="RecipientFormModel" />
+                        </PagerContent>
+                    </MudDataGrid>
+                }
+                else
+                {
+                    <DatabaseUnavailable />
+                }
+            </MudTabPanel>
+        </MudTabs>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Cancel</MudButton>
@@ -52,14 +138,40 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    private bool _jdsConnected;
+    private bool _awgConnected;
     private string? _search;
     private HashSet<RecipientFormModel> _selectedItems = [];
-    private IReadOnlyList<RecipientFormModel> _accounts = [];
+    private IReadOnlyList<RecipientFormModel> _dmtAccounts = [];
+    private IReadOnlyList<RecipientFormModel> _jdsAccounts = [];
+    private IReadOnlyList<RecipientFormModel> _awgAccounts = [];
 
     protected override async Task OnInitializedAsync()
     {
-        var accounts = await AccountService.GetAccountsAsync(isActive: true);
-        _accounts = accounts.Adapt<IReadOnlyList<RecipientFormModel>>();
+        var dmtAccounts = await AccountService.GetAccountsAsync(isActive: true);
+        _dmtAccounts = dmtAccounts.Adapt<IReadOnlyList<RecipientFormModel>>();
+
+        var jdsResult = await AccountService.GetJdsAccountsAsync(isActive: true);
+
+        jdsResult.Switch(
+            accounts =>
+            {
+                _jdsAccounts = accounts.Adapt<List<RecipientFormModel>>();
+                _jdsConnected = true;
+            },
+            error => _jdsConnected = false
+        );
+
+        var awgResult = await AccountService.GetAwgAccountsAsync(isActive: true);
+
+        awgResult.Switch(
+            accounts =>
+            {
+                _awgAccounts = accounts.Adapt<List<RecipientFormModel>>();
+                _awgConnected = true;
+            },
+            error => _awgConnected = false
+        );
     }
 
     private Func<RecipientFormModel, bool> Search => x =>

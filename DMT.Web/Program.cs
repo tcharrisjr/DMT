@@ -9,13 +9,10 @@ using DMT.Web.Infrastructure.Hangfire;
 using DMT.Web.Infrastructure.Identity.Extensions;
 using DMT.Web.Infrastructure.Identity.Filters;
 using DMT.Web.Infrastructure.Identity.Middleware;
-using DMT.Web.Infrastructure.Persistence;
-using DMT.Web.Infrastructure.Persistence.Interceptors;
+using DMT.Web.Infrastructure.Persistence.Extensions;
 using DMT.Web.Infrastructure.Telemetry;
-using EntityFramework.Exceptions.SqlServer;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using MudBlazor.Services;
 using MudExtensions.Services;
@@ -27,17 +24,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((hostBuilderContext, loggerConfiguration) => loggerConfiguration.ReadFrom.Configuration(hostBuilderContext.Configuration));
 
 // Add database services.
-builder.Services.AddSingleton<TimeStampedInterceptor>();
-builder.Services.AddSingleton<AuditedInterceptor>();
-
-builder.Services.AddDbContextFactory<AppDbContext>((serviceProvider, options) =>
-{
-    options.UseSqlServer(builder.Configuration["ConnectionStrings:AppDb"])
-        .AddInterceptors(
-            serviceProvider.GetRequiredService<TimeStampedInterceptor>(),
-            serviceProvider.GetRequiredService<AuditedInterceptor>())
-        .UseExceptionProcessor();
-});
+builder.Services.AddDatabaseInfrastructure(builder.Configuration);
 
 // Add background job services.
 builder.Services.AddHangfire(globalConfiguration => globalConfiguration
