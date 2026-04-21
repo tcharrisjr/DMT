@@ -63,8 +63,8 @@ else
                     <MudCardContent Class="pt-4">
                         <MudStack>
                             <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Required="true" Variant="Variant.Outlined" />
+                            <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Lines="3" Required="true" Variant="Variant.Outlined" />
                             <MudTextField @bind-Value="_formModel.Subject" For="@(() => _formModel.Subject)" Label="Subject" Required="true" Variant="Variant.Outlined" />
-                            <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Required="true" Variant="Variant.Outlined" />
                             <div>
                                 <MudRichTextEdit @ref="_editor" @bind-Value="_formModel.Body" Label="Body" Tools="QuillPresets.Minimal.Tools" Required="true" />
                                 <ValidationMessage For="@(() => _formModel.Body)" class="mt-2 mud-error-text" />
