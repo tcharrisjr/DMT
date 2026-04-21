@@ -151,7 +151,15 @@ else
                                 <SelectColumn T="RecipientResult" />
                                 <PropertyColumn Property="x => x.FullName" Title="Name">
                                     <CellTemplate>
-                                        <AccountCell Id="@context.Item.Id" Name="@context.Item.FullName" EmailAddress="@context.Item.EmailAddress" />
+                                        <MudStack Row="true" AlignItems="AlignItems.Center">
+                                            <MudAvatar Color="Color.Primary">
+                                                <MudIcon Icon="@Icons.Material.Outlined.Person" />
+                                            </MudAvatar>
+                                            <div>
+                                                <MudText Typo="Typo.body2" Class="fw-bolder">@context.Item.FullName</MudText>
+                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.Item.EmailAddress</MudText>
+                                            </div>
+                                        </MudStack>
                                     </CellTemplate>
                                 </PropertyColumn>
                                 <PropertyColumn Property="x => x.PersonaType" Title="Type" />
