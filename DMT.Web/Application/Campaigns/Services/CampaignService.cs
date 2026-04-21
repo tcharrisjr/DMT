@@ -69,7 +69,10 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
     public async Task<OneOf<Success, NotFound, Conflict, Error>> UpdateCampaignAsync(UpdateCampaignCommand command, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var campaign = await db.Campaigns.FirstOrDefaultAsync(p => p.Id == command.Id, cancellationToken);
+
+        var campaign = await db.Campaigns
+            .Include(c => c.Templates)
+            .FirstOrDefaultAsync(p => p.Id == command.Id, cancellationToken);
 
         if (campaign is null)
         {
@@ -79,6 +82,11 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
 
         if (await db.Campaigns.AnyAsync(p => p.Id != command.Id && p.Name == command.Name, cancellationToken))
             return new Conflict();
+
+        if (command.Type != CampaignTypes.Email && campaign.Templates.Count != 0)
+        {
+            campaign.RemoveAllTemplates();
+        }
 
         command.Adapt(campaign);
 
@@ -185,7 +193,7 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         }
     }
 
-    public async Task<OneOf<Success, Error>> ExecuteCampaignAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OneOf<Success, ValidationError, Error>> ExecuteCampaignAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -197,6 +205,12 @@ public sealed class CampaignService(IDbContextFactory<AppDbContext> dbContextFac
         {
             _logger.LogError("Campaign {Id} not found during execution", id);
             return new Error();
+        }
+
+        if (campaign.Type == CampaignTypes.Email && campaign.Templates.Count == 0)
+        {
+            _logger.LogWarning("Email campaign {Id} has no template and cannot be executed", id);
+            return new ValidationError("Email campaign has no template and cannot be executed.");
         }
 
         campaign.Activate();

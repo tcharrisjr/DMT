@@ -98,4 +98,13 @@ public sealed class Campaign : IAudited
             ModifiedOn = DateTime.UtcNow;
         }
     }
+
+    public void RemoveAllTemplates()
+    {
+        if (_templates.Count > 0)
+        {
+            _templates.Clear();
+            ModifiedOn = DateTime.UtcNow;
+        }
+    }
 }

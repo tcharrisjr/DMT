@@ -2,6 +2,7 @@
 @using DMT.Web.Application.Campaigns.Results
 @using DMT.Web.Application.Campaigns.Services
 @using DMT.Web.Components.Campaigns.Models
+@using DMT.Web.Domain.Campaigns
 
 @inject CampaignService CampaignService
 @inject NavigationManager NavigationManager
@@ -73,7 +74,10 @@ else
                             <MudTextField @bind-Value="_formModel.Name" For="@(() => _formModel.Name)" Label="Name" Required="true" Variant="Variant.Outlined" />
                             <MudTextField @bind-Value="_formModel.Description" For="@(() => _formModel.Description)" Label="Description" Lines="3" Required="true" Variant="Variant.Outlined" />
                             <MudTextField @bind-Value="_formModel.Audience" For="@(() => _formModel.Audience)" Label="Audience" Required="true" Variant="Variant.Outlined" />
-                            <MudTextField @bind-Value="_formModel.Type" For="@(() => _formModel.Type)" Label="Type" Required="true" Variant="Variant.Outlined" />
+                            <MudSelect T="string" @bind-Value="_formModel.Type" For="@(() => _formModel.Type)" Label="Type" Required="true" Variant="Variant.Outlined">
+                                <MudSelectItem Value="CampaignTypes.Email">@CampaignTypes.Email</MudSelectItem>
+                                <MudSelectItem Value="CampaignTypes.Presentation">@CampaignTypes.Presentation</MudSelectItem>
+                            </MudSelect>
                         </MudStack>
                     </EditForm>
                 </MudCardContent>
@@ -125,49 +129,49 @@ else
             <MudItem xs="12">
                 <LinkManager CampaignId="_campaign.Id" Links="_campaign.Links" LinksChanged="OnLinksChangedAsync" />
             </MudItem>
-            <MudItem xs="12">
-                <MudCard>
-                    <MudCardHeader>
-                        <CardHeaderAvatar>
-                            <MudAvatar Color="Color.Primary">
-                                <MudIcon Icon="@Icons.Material.Outlined.Article" />
-                            </MudAvatar>
-                        </CardHeaderAvatar>
-                        <CardHeaderContent>
-                            <MudText Typo="Typo.h6">Templates</MudText>
-                            <MudText Typo="Typo.subtitle1">Email templates used in this campaign</MudText>
-                        </CardHeaderContent>
-                        <CardHeaderActions>
-                            <MudButton Href="@($"campaigns/{CampaignId}/templates/create")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add Template</MudButton>
-                        </CardHeaderActions>
-                    </MudCardHeader>
-                    <MudDivider />
-                    <MudCardContent Class="pa-0">
-                        <MudDataGrid T="TemplateSummaryResult" Items="_campaign.Templates" Elevation="0">
-                            <Columns>
-                                <PropertyColumn Property="x => x.Name" Title="Name">
-                                    <CellTemplate>
-                                        <MudLink Href="@($"campaigns/{CampaignId}/templates/{context.Item.Id}")">@context.Item.Name</MudLink>
-                                    </CellTemplate>
-                                </PropertyColumn>
-                                <PropertyColumn Property="x => x.Subject" Title="Subject" />
-                                <PropertyColumn Property="x => x.Description" Title="Description" />
-                                <PropertyColumn Property="x => x.CreatedOn" Title="Created" Format="MMM dd, yyyy" />
-                            </Columns>
-                            <NoRecordsContent>
-                                <MudStack AlignItems="AlignItems.Center" Class="pa-8" Spacing="2">
-                                    <MudIcon Icon="@Icons.Material.Outlined.Article" Size="Size.Large" Color="Color.Tertiary" />
-                                    <MudText Typo="Typo.body1" Color="Color.Secondary">No templates yet</MudText>
-                                    <MudText Typo="Typo.body2" Color="Color.Tertiary">Add a template to get started with this campaign.</MudText>
-                                </MudStack>
-                            </NoRecordsContent>
-                            <PagerContent>
-                                <MudDataGridPager T="TemplateSummaryResult" />
-                            </PagerContent>
-                        </MudDataGrid>
-                    </MudCardContent>
-                </MudCard>
-            </MudItem>
+
+            @if (_formModel.Type == CampaignTypes.Email)
+            {
+                <MudItem xs="12">
+                    <MudCard>
+                        <MudCardHeader>
+                            <CardHeaderAvatar>
+                                <MudAvatar Color="Color.Primary">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Article" />
+                                </MudAvatar>
+                            </CardHeaderAvatar>
+                            <CardHeaderContent>
+                                <MudText Typo="Typo.h6">Templates</MudText>
+                                <MudText Typo="Typo.subtitle1">Email templates used in this campaign</MudText>
+                            </CardHeaderContent>
+                            <CardHeaderActions>
+                                <MudButton Href="@($"campaigns/{CampaignId}/templates/create")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add Template</MudButton>
+                            </CardHeaderActions>
+                        </MudCardHeader>
+                        <MudDivider />
+                        <MudCardContent Class="pa-0">
+                            <MudDataGrid T="TemplateSummaryResult" Items="_campaign.Templates" Elevation="0">
+                                <Columns>
+                                    <PropertyColumn Property="x => x.Name" Title="Name">
+                                        <CellTemplate>
+                                            <MudLink Href="@($"campaigns/{CampaignId}/templates/{context.Item.Id}")">@context.Item.Name</MudLink>
+                                        </CellTemplate>
+                                    </PropertyColumn>
+                                    <PropertyColumn Property="x => x.Subject" Title="Subject" />
+                                    <PropertyColumn Property="x => x.Description" Title="Description" />
+                                    <PropertyColumn Property="x => x.CreatedOn" Title="Created" Format="MMM dd, yyyy" />
+                                </Columns>
+                                <NoRecordsContent>
+                                    <NoItemsFound />
+                                </NoRecordsContent>
+                                <PagerContent>
+                                    <MudDataGridPager T="TemplateSummaryResult" />
+                                </PagerContent>
+                            </MudDataGrid>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
         }
     </MudGrid>
 }
@@ -331,6 +335,11 @@ else
             {
                 Snackbar.Add("Data saved successfully.", Severity.Success);
                 await LoadCampaignAsync();
+            },
+            validationError =>
+            {
+                Snackbar.Add(validationError.Message, Severity.Warning);
+                return Task.CompletedTask;
             },
             error =>
             {
