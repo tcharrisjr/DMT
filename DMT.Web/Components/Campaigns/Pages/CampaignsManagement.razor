@@ -40,7 +40,7 @@ else
                 <MudSpacer />
                 <MudTextField @bind-Value="_search" Placeholder="Search..." DebounceInterval="250" Clearable="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-                <MudButton Href="campaigns/create" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Create campaign</MudButton>
+                <MudButton Href="campaigns/create" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add">Create campaign</MudButton>
             </ToolBarContent>
             <Columns>
                 <PropertyColumn Property="x => x.Name" Title="Name">

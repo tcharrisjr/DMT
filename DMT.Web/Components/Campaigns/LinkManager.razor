@@ -19,7 +19,7 @@
             <MudText Typo="Typo.subtitle1">Links associated with this campaign</MudText>
         </CardHeaderContent>
         <CardHeaderActions>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Create">Add link</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="Create">Add link</MudButton>
         </CardHeaderActions>
     </MudCardHeader>
     <MudDivider />
@@ -32,8 +32,12 @@
                               Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
             </ToolBarContent>
             <Columns>
-                <PropertyColumn Property="x => x.Name" />
-                <PropertyColumn Property="x => x.Url">
+                <PropertyColumn Property="x => x.Name">
+                    <CellTemplate>
+                        <MudLink Class="fw-bolder" OnClick="@(() => Edit(context.Item))">@context.Item.Name</MudLink>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Url" CellStyle="width: 66%">
                     <CellTemplate>
                         <MudLink Href="@context.Item.Url" Target="_blank">@context.Item.Url</MudLink>
                     </CellTemplate>
@@ -41,10 +45,7 @@
                 <TemplateColumn>
                     <CellTemplate>
                         <MudStack Row="true" Justify="Justify.FlexEnd">
-                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" title="Actions">
-                                <MudMenuItem Icon="@Icons.Material.Filled.Edit" Label="Edit" OnClick="@(() => Edit(context.Item))" />
-                                <MudMenuItem Icon="@Icons.Material.Filled.Delete" Label="Delete" OnClick="@(() => DeleteAsync(context.Item))" />
-                            </MudMenu>
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" title="Remove link" OnClick="@(() => DeleteAsync(context.Item))" />
                         </MudStack>
                     </CellTemplate>
                 </TemplateColumn>
