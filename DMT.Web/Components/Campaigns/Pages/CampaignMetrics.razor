@@ -1,0 +1,201 @@
+﻿@page "/campaign/{CampaignId:guid}/metrics"
+
+@using Microsoft.AspNetCore.Components
+@using MudBlazor
+
+@inject NavigationManager Navigation
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+
+    <MudPaper Elevation="1" Class="pa-6 rounded-lg mb-5">
+        <MudGrid>
+            <MudItem xs="12" md="8">
+                <MudText Typo="Typo.h4" Class="fw-bold">
+                    Campaign Metrics
+                </MudText>
+
+                <MudText Typo="Typo.body1" Color="Color.Secondary">
+                    Read-only campaign performance dashboard.
+                </MudText>
+
+                <MudStack Row="true" Spacing="2" Class="mt-3">
+                    <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">
+                        Active Campaign
+                    </MudChip>
+
+                    <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined">
+                        View Only
+                    </MudChip>
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" md="4" Class="d-flex justify-end">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           OnClick="BackToCampaign">
+                    Back to Campaign
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudGrid Class="mb-5">
+        <MudItem xs="12" sm="6" md="3">
+            @MetricCard("Total Clicks", "0", Icons.Material.Filled.TouchApp, Color.Primary)
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            @MetricCard("Unique Visitors", "0", Icons.Material.Filled.Groups, Color.Info)
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            @MetricCard("Links Tracked", "0", Icons.Material.Filled.Link, Color.Secondary)
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            @MetricCard("Templates", "0", Icons.Material.Filled.Email, Color.Success)
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid>
+        <MudItem xs="12" lg="8">
+            <MudPaper Elevation="1" Class="pa-5 rounded-lg">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    Click Activity
+                </MudText>
+
+                <MudAlert Severity="Severity.Info">
+                    Metrics data will display here after the campaign telemetry service is connected.
+                </MudAlert>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" lg="4">
+            <MudPaper Elevation="1" Class="pa-5 rounded-lg">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    Campaign Details
+                </MudText>
+
+                <MudList T="string" Dense="true">
+                    <MudListItem>
+                        <MudText><b>Campaign Id:</b> @CampaignId</MudText>
+                    </MudListItem>
+
+                    <MudListItem>
+                        <MudText><b>Status:</b> Active</MudText>
+                    </MudListItem>
+
+                    <MudListItem>
+                        <MudText><b>Mode:</b> Read Only</MudText>
+                    </MudListItem>
+                </MudList>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-5 rounded-lg mt-4">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    Top Performing Links
+                </MudText>
+
+                <MudTable T="CampaignLinkMetric"
+                          Items="_linkMetrics"
+                          Dense="true"
+                          Hover="true">
+                    <HeaderContent>
+                        <MudTh>Link</MudTh>
+                        <MudTh>Clicks</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.DisplayText</MudTd>
+                        <MudTd>@context.Clicks</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Color="Color.Secondary">
+                            No link metrics available.
+                        </MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-5 rounded-lg mt-4">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    Template Performance
+                </MudText>
+
+                <MudTable T="CampaignTemplateMetric"
+                          Items="_templateMetrics"
+                          Dense="true"
+                          Hover="true">
+                    <HeaderContent>
+                        <MudTh>Template</MudTh>
+                        <MudTh>Clicks</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.TemplateName</MudTd>
+                        <MudTd>@context.Clicks</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Color="Color.Secondary">
+                            No template metrics available.
+                        </MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+</MudContainer>
+
+@code {
+    [Parameter]
+    public Guid CampaignId { get; set; }
+
+    private readonly List<CampaignLinkMetric> _linkMetrics = new();
+
+    private readonly List<CampaignTemplateMetric> _templateMetrics = new();
+
+    private void BackToCampaign()
+    {
+        Navigation.NavigateTo($"/campaign/{CampaignId}");
+    }
+
+    private static RenderFragment MetricCard(
+        string title,
+        string value,
+        string icon,
+        Color color)
+    {
+        return @<MudPaper Elevation="1" Class="pa-4 rounded-lg h-100">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudStack Spacing="1">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @title
+                    </MudText>
+
+                    <MudText Typo="Typo.h4" Class="fw-bold">
+                        @value
+                    </MudText>
+                </MudStack>
+
+                <MudAvatar Color="@color" Variant="Variant.Filled">
+                    <MudIcon Icon="@icon" />
+                </MudAvatar>
+            </MudStack>
+        </MudPaper>;
+    }
+
+    private sealed class CampaignLinkMetric
+    {
+        public string DisplayText { get; set; } = string.Empty;
+        public int Clicks { get; set; }
+    }
+
+    private sealed class CampaignTemplateMetric
+    {
+        public string TemplateName { get; set; } = string.Empty;
+        public int Clicks { get; set; }
+    }
+}

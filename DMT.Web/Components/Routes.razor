@@ -1,7 +1,9 @@
 ﻿<CascadingAuthenticationState>
-    <Router AppAssembly="@typeof(Program).Assembly" NotFoundPage="typeof(Shared.Pages.NotFound)">
+    <Router AppAssembly="@typeof(Program).Assembly"
+            NotFoundPage="typeof(Shared.Pages.NotFound)">
         <Found Context="routeData">
-            <AuthorizeRouteView RouteData="@routeData" />
+            <AuthorizeRouteView RouteData="@routeData"
+                                DefaultLayout="typeof(MainLayout)" />
         </Found>
     </Router>
 </CascadingAuthenticationState>
