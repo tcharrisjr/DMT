@@ -1,0 +1,441 @@
+﻿@page "/reports"
+
+@using ApexCharts
+@using DMT.Web.Application.Telemetry.Events
+@using DMT.Web.Application.Telemetry.Results
+@using DMT.Web.Application.Telemetry.Services
+
+@inject TelemetryReader TelemetryReader
+@implements IDisposable
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-6 reports-page">
+
+    <MudStack Spacing="3">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.h4" Class="fw-bold">Reports & Click Analytics</MudText>
+                <MudText Typo="Typo.body2" Color="MudBlazor.Color.Secondary">
+                    Campaign click activity, trends, and top-performing links.
+                </MudText>
+            </MudStack>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="MudBlazor.Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="RefreshAsync">
+                Refresh
+            </MudButton>
+        </MudStack>
+
+        <MudPaper Elevation="0" Class="pa-4 rounded-xl border-soft">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="flex-wrap">
+                <MudButtonGroup Color="MudBlazor.Color.Primary" Variant="Variant.Outlined">
+                    <MudButton OnClick="@(() => SetRangeAsync(7))">7 Days</MudButton>
+                    <MudButton OnClick="@(() => SetRangeAsync(30))">30 Days</MudButton>
+                    <MudButton OnClick="@(() => SetRangeAsync(60))">60 Days</MudButton>
+                    <MudButton OnClick="@(() => SetRangeAsync(90))">90 Days</MudButton>
+                </MudButtonGroup>
+
+                <MudDatePicker Label="Start"
+                               Date="@_startDate"
+                               DateChanged="OnStartDateChanged"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense" />
+
+                <MudDatePicker Label="End"
+                               Date="@_endDate"
+                               DateChanged="OnEndDateChanged"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense" />
+            </MudStack>
+        </MudPaper>
+
+        @if (_isLoading)
+        {
+            <MudPaper Elevation="0" Class="pa-8 rounded-xl border-soft">
+                <MudStack AlignItems="AlignItems.Center" Spacing="2">
+                    <MudProgressCircular Indeterminate="true" Color="MudBlazor.Color.Primary" Size="MudBlazor.Size.Large" />
+                    <MudText Color="MudBlazor.Color.Secondary">Loading telemetry reports...</MudText>
+                </MudStack>
+            </MudPaper>
+        }
+        else if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Filled">
+                @_errorMessage
+            </MudAlert>
+        }
+        else
+        {
+            <MudGrid>
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl metric-card">
+                        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">Total Clicks</MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold">@_totalClicks</MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl metric-card">
+                        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">Previous Period</MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold">@_previousClicks</MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl metric-card">
+                        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">Change</MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold">@_changeLabel</MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="3">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl metric-card">
+                        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">Range</MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold">@_rangeLabel</MudText>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            <MudGrid>
+                <MudItem xs="12" lg="8">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl border-soft chart-card">
+                        <MudText Typo="Typo.h6" Class="fw-bold mb-4">Clicks by Day</MudText>
+
+                        <ApexChart TItem="ClicksByDayPoint"
+                                   Options="_dailyClicksOptions"
+                                   Height="360">
+                            <ApexPointSeries TItem="ClicksByDayPoint"
+                                             Items="_clicksByDay"
+                                             Name="Clicks"
+                                             SeriesType="SeriesType.Area"
+                                             XValue="@(x => x.DayLabel)"
+                                             YValue="@(x => x.Clicks)" />
+                        </ApexChart>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" lg="4">
+                    <MudPaper Elevation="0" Class="pa-4 rounded-xl border-soft chart-card">
+                        <MudText Typo="Typo.h6" Class="fw-bold mb-4">Top URLs</MudText>
+
+                        <ApexChart TItem="TopItemPoint"
+                                   Options="_topUrlsOptions"
+                                   Height="360">
+                            <ApexPointSeries TItem="TopItemPoint"
+                                             Items="_topUrls"
+                                             Name="Clicks"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(x => x.Label)"
+                                             YValue="@(x => x.Clicks)" />
+                        </ApexChart>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            <MudPaper Elevation="0" Class="pa-4 rounded-xl border-soft">
+                <MudText Typo="Typo.h6" Class="fw-bold mb-4">Recent Click Events</MudText>
+
+                <MudTable Items="_recentClicks"
+                          Dense="true"
+                          Hover="true"
+                          Elevation="0"
+                          Breakpoint="Breakpoint.Sm">
+                    <HeaderContent>
+                        <MudTh>Timestamp</MudTh>
+                        <MudTh>Campaign</MudTh>
+                        <MudTh>URL</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Timestamp.ToString("MM/dd/yyyy hh:mm tt")</MudTd>
+                        <MudTd>@GetDisplayValue(context, "CampaignName", "Campaign", "CampaignTitle")</MudTd>
+                        <MudTd>@GetDisplayValue(context, "Url", "LinkUrl", "DestinationUrl")</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Color="MudBlazor.Color.Secondary">
+                            No click activity found for the selected range.
+                        </MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        }
+    </MudStack>
+</MudContainer>
+
+<style>
+    .reports-page {
+        background: linear-gradient(180deg, rgba(248,250,252,.9), rgba(255,255,255,1));
+        min-height: 100vh;
+    }
+
+    .rounded-xl {
+        border-radius: 18px;
+    }
+
+    .border-soft {
+        border: 1px solid rgba(148, 163, 184, .25);
+    }
+
+    .metric-card {
+        border: 1px solid rgba(148, 163, 184, .25);
+        background: rgba(255, 255, 255, .88);
+    }
+
+    .chart-card {
+        background: rgba(255, 255, 255, .94);
+    }
+
+    .fw-bold {
+        font-weight: 700;
+    }
+
+    .flex-wrap {
+        flex-wrap: wrap;
+    }
+</style>
+
+@code {
+    private DateTime? _startDate = DateTime.Today.AddDays(-29);
+    private DateTime? _endDate = DateTime.Today;
+
+    private bool _isLoading;
+    private string? _errorMessage;
+
+    private int _totalClicks;
+    private int _previousClicks;
+    private string _changeLabel = "0%";
+    private string _rangeLabel = "30 Days";
+
+    private List<ClickEvent> _recentClicks = [];
+    private List<ClicksByDayPoint> _clicksByDay = [];
+    private List<TopItemPoint> _topUrls = [];
+
+    private CancellationTokenSource _cts = new();
+
+    private ApexChartOptions<ClicksByDayPoint> _dailyClicksOptions = new()
+    {
+        Chart = new Chart
+        {
+            Toolbar = new Toolbar { Show = true },
+            Zoom = new Zoom { Enabled = true }
+        },
+        DataLabels = new DataLabels
+        {
+            Enabled = false
+        },
+        Stroke = new Stroke
+        {
+            Curve = Curve.Smooth,
+            Width = 3
+        },
+        Fill = new Fill
+        {
+            Type = FillType.Gradient
+        },
+        Xaxis = new XAxis
+        {
+            Labels = new XAxisLabels
+            {
+                Rotate = -35
+            }
+        }
+    };
+
+    private ApexChartOptions<TopItemPoint> _topUrlsOptions = new()
+    {
+        Chart = new Chart
+        {
+            Toolbar = new Toolbar { Show = false }
+        },
+        PlotOptions = new PlotOptions
+        {
+            Bar = new PlotOptionsBar
+            {
+                Horizontal = true,
+                BorderRadius = 6
+            }
+        },
+        DataLabels = new DataLabels
+        {
+            Enabled = false
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task SetRangeAsync(int days)
+    {
+        _endDate = DateTime.Today;
+        _startDate = DateTime.Today.AddDays(-(days - 1));
+
+        await RefreshAsync();
+    }
+
+    private async Task OnStartDateChanged(DateTime? date)
+    {
+        _startDate = date;
+        await RefreshAsync();
+    }
+
+    private async Task OnEndDateChanged(DateTime? date)
+    {
+        _endDate = date;
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_startDate is null || _endDate is null)
+            return;
+
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _cts.Cancel();
+            _cts.Dispose();
+            _cts = new CancellationTokenSource();
+
+            var start = _startDate.Value.Date;
+            var end = _endDate.Value.Date;
+
+            if (start > end)
+            {
+                _errorMessage = "Start date cannot be after end date.";
+                return;
+            }
+
+            ClickMetricsResult result = await TelemetryReader.GetClickMetricsAsync(start, end, _cts.Token);
+
+            _recentClicks = result.Clicks
+                .OrderByDescending(x => x.Timestamp)
+                .Take(25)
+                .ToList();
+
+            _totalClicks = result.Clicks.Count;
+            _previousClicks = result.PreviousClickCount;
+            _rangeLabel = $"{result.Range:0} Days";
+            _changeLabel = CalculateChangeLabel(_totalClicks, _previousClicks);
+
+            _clicksByDay = BuildClicksByDay(result.Clicks, start, end);
+            _topUrls = BuildTopUrls(result.Clicks);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore refresh cancellation.
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Unable to load telemetry reports. {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static List<ClicksByDayPoint> BuildClicksByDay(IEnumerable<ClickEvent> clicks, DateTime start, DateTime end)
+    {
+        var grouped = clicks
+            .GroupBy(x => x.Timestamp.Date)
+            .ToDictionary(x => x.Key, x => x.Count());
+
+        var points = new List<ClicksByDayPoint>();
+
+        for (var day = start.Date; day <= end.Date; day = day.AddDays(1))
+        {
+            grouped.TryGetValue(day, out var count);
+
+            points.Add(new ClicksByDayPoint
+            {
+                Day = day,
+                DayLabel = day.ToString("MM/dd"),
+                Clicks = count
+            });
+        }
+
+        return points;
+    }
+
+    private static List<TopItemPoint> BuildTopUrls(IEnumerable<ClickEvent> clicks)
+    {
+        return clicks
+            .GroupBy(x => GetDisplayValue(x, "Url", "LinkUrl", "DestinationUrl"))
+            .Select(x => new TopItemPoint
+            {
+                Label = ShortenLabel(string.IsNullOrWhiteSpace(x.Key) ? "Unknown URL" : x.Key),
+                Clicks = x.Count()
+            })
+            .OrderByDescending(x => x.Clicks)
+            .Take(7)
+            .ToList();
+    }
+
+    private static string CalculateChangeLabel(int current, int previous)
+    {
+        if (previous == 0 && current == 0)
+            return "0%";
+
+        if (previous == 0)
+            return "+100%";
+
+        var change = ((double)(current - previous) / previous) * 100;
+
+        return change >= 0
+            ? $"+{change:0.#}%"
+            : $"{change:0.#}%";
+    }
+
+    private static string GetDisplayValue(object source, params string[] propertyNames)
+    {
+        foreach (var propertyName in propertyNames)
+        {
+            var property = source.GetType().GetProperty(propertyName);
+
+            if (property is null)
+                continue;
+
+            var value = property.GetValue(source);
+
+            if (value is not null && !string.IsNullOrWhiteSpace(value.ToString()))
+                return value.ToString()!;
+        }
+
+        return "N/A";
+    }
+
+    private static string ShortenLabel(string value)
+    {
+        const int maxLength = 38;
+
+        if (string.IsNullOrWhiteSpace(value))
+            return "N/A";
+
+        return value.Length <= maxLength
+            ? value
+            : $"{value[..maxLength]}...";
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+
+    private sealed class ClicksByDayPoint
+    {
+        public DateTime Day { get; set; }
+        public string DayLabel { get; set; } = string.Empty;
+        public int Clicks { get; set; }
+    }
+
+    private sealed class TopItemPoint
+    {
+        public string Label { get; set; } = string.Empty;
+        public int Clicks { get; set; }
+    }
+}
